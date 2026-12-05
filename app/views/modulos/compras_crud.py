@@ -819,17 +819,18 @@ class NuevaCompraDialog(QDialog):
                 compra_actual = cur.lastrowid
                 msg = "Compra registrada correctamente."
 
-            for d in self.detalles:
-                self.db.execute_query(
-                    "INSERT INTO detalle_compras (compra_id, presentacion_id, cantidad, precio_unitario, subtotal) VALUES (?,?,?,?,?)",
-                    (
-                        compra_actual,
-                        d["pres_id"],
-                        d["cant"],
-                        d["precio"],
-                        d["subtotal"],
-                    ),
-                )
+            with self.db.transaccion():  # una sola confirmación
+                for d in self.detalles:
+                    self.db.execute_query(
+                        "INSERT INTO detalle_compras (compra_id, presentacion_id, cantidad, precio_unitario, subtotal) VALUES (?,?,?,?,?)",
+                        (
+                            compra_actual,
+                            d["pres_id"],
+                            d["cant"],
+                            d["precio"],
+                            d["subtotal"],
+                        ),
+                    )
 
             QMessageBox.information(self, "Éxito", msg)
             self.accept()

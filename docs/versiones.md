@@ -2,7 +2,7 @@
 
 ## Dónde se ve la versión
 
-- **Título de la ventana:** «Italos (prueba) · Centro — Italos Manager v1.4.0» (restaurante · sucursal — producto y versión).
+- **Título de la ventana:** «Italos (prueba) · Centro — Italos Manager v1.5.0» (restaurante · sucursal — producto y versión).
 - **Barra de estado** (abajo a la derecha).
 - **Ayuda → Acerca de Italos Manager…**, que además muestra la base de datos en uso.
 

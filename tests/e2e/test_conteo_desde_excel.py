@@ -136,3 +136,28 @@ def test_formato_anterior_sin_identificacion_busca_por_nombre(db, esc, sin_dialo
     res = dlg.aplicar_cantidades(leer_excel_conteo(str(ruta)))
     assert res["cargadas"] == 1 and "formato anterior" in res["avisos"][0]
     assert dlg.tbl_ingreso.cellWidget(dlg._fila_por_insumo[esc.arroz], 5).value() == 4200
+
+
+def test_toma_de_inventario_grande_es_rapida(db, esc, sin_dialogos, monkeypatch):
+    """Con cientos de insumos, crear la sesión, guardar y aplicar no debe congelar la app (macOS la marca como
+    «no responde» tras ~2 s): una sola confirmación por operación."""
+    import time
+
+    import app.views.modulos.conteo_inventario as ci
+
+    u = db.fetch_one("SELECT id FROM unidades_medida LIMIT 1")[0]
+    with db.transaccion():
+        for i in range(400):
+            iid = db.execute_query("INSERT INTO insumos (nombre, unidad_base_id, stock_actual) VALUES (?,?,5)",
+                                   (f"Masivo {i:03d}", u)).lastrowid
+            db.execute_query("INSERT INTO presentaciones_compra (insumo_id, nombre, cantidad_contenido, precio_compra, "
+                             "costo_unitario_calculado) VALUES (?, 'Caja', 10, 1, 0.1)", (iid,))
+    monkeypatch.setattr(ci, "_open_file", lambda p: None)
+    t = time.time()
+    ci.NuevoConteoDialog(db)._crear()
+    cid = db.fetch_one("SELECT MAX(id) FROM conteos_inventario")[0]
+    act = ci.ConteoActivoDialog(db, cid)
+    act._guardar_cantidades()
+    assert time.time() - t < 3.0
+    assert db.fetch_one("SELECT COUNT(*) FROM detalle_conteo_inventario WHERE conteo_id=? AND cantidad_contada IS NOT NULL",
+                        (cid,))[0] >= 400

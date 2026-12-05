@@ -604,35 +604,36 @@ class OtrasDeduccionesDialog(QDialog):
 
     def _guardar_vales(self):
         hoy = QDate.currentDate().toString("yyyy-MM-dd")
-        for r in range(self.tbl_vales.rowCount()):
-            vid  = int(self.tbl_vales.item(r, 0).text())
-            raw  = (self.tbl_vales.item(r, 5) or QTableWidgetItem("0")).text() or "0"
-            try:
-                abono = float(raw)
-            except ValueError:
-                return QMessageBox.warning(self, "Error", f"Fila {r+1}: monto de abono inválido.")
-            if abono <= 0:
-                continue
-            desc = self.tbl_vales.item(r, 6).text() if self.tbl_vales.item(r, 6) else ""
-            exist = self.db.fetch_one(
-                "SELECT id FROM vale_pagos WHERE vale_id=? AND periodo_id=?", (vid, self.periodo_id))
-            if exist:
-                self.db.execute_query(
-                    "UPDATE vale_pagos SET monto=?, descripcion=? WHERE vale_id=? AND periodo_id=?",
-                    (abono, desc, vid, self.periodo_id))
-            else:
-                self.db.execute_query(
-                    "INSERT INTO vale_pagos (vale_id, fecha, monto, periodo_id, descripcion) VALUES (?,?,?,?,?)",
-                    (vid, hoy, abono, self.periodo_id, desc))
-            # Auto-cancelar si saldo = 0
-            total = self.db.fetch_one(
-                "SELECT COALESCE(SUM(monto),0) FROM vale_pagos WHERE vale_id=?", (vid,))[0]
-            orig  = self.db.fetch_one(
-                "SELECT monto_original FROM vales_empleados WHERE id=?", (vid,))[0]
-            if float(total) >= float(orig):
-                self.db.execute_query(
-                    "UPDATE vales_empleados SET estado='CANCELADO', fecha_cancelacion=? WHERE id=?",
-                    (hoy, vid))
+        with self.db.transaccion():  # una sola confirmación
+            for r in range(self.tbl_vales.rowCount()):
+                vid  = int(self.tbl_vales.item(r, 0).text())
+                raw  = (self.tbl_vales.item(r, 5) or QTableWidgetItem("0")).text() or "0"
+                try:
+                    abono = float(raw)
+                except ValueError:
+                    return QMessageBox.warning(self, "Error", f"Fila {r+1}: monto de abono inválido.")
+                if abono <= 0:
+                    continue
+                desc = self.tbl_vales.item(r, 6).text() if self.tbl_vales.item(r, 6) else ""
+                exist = self.db.fetch_one(
+                    "SELECT id FROM vale_pagos WHERE vale_id=? AND periodo_id=?", (vid, self.periodo_id))
+                if exist:
+                    self.db.execute_query(
+                        "UPDATE vale_pagos SET monto=?, descripcion=? WHERE vale_id=? AND periodo_id=?",
+                        (abono, desc, vid, self.periodo_id))
+                else:
+                    self.db.execute_query(
+                        "INSERT INTO vale_pagos (vale_id, fecha, monto, periodo_id, descripcion) VALUES (?,?,?,?,?)",
+                        (vid, hoy, abono, self.periodo_id, desc))
+                # Auto-cancelar si saldo = 0
+                total = self.db.fetch_one(
+                    "SELECT COALESCE(SUM(monto),0) FROM vale_pagos WHERE vale_id=?", (vid,))[0]
+                orig  = self.db.fetch_one(
+                    "SELECT monto_original FROM vales_empleados WHERE id=?", (vid,))[0]
+                if float(total) >= float(orig):
+                    self.db.execute_query(
+                        "UPDATE vales_empleados SET estado='CANCELADO', fecha_cancelacion=? WHERE id=?",
+                        (hoy, vid))
         QMessageBox.information(self, "Éxito", "Abonos de vales guardados.")
         self._cargar_vales()
 
@@ -761,29 +762,30 @@ class RegistroHorasDialog(QDialog):
             self.table.setItem(r, 9, QTableWidgetItem(obs or ""))
 
     def _guardar(self):
-        for r in range(self.table.rowCount()):
-            eid = int(self.table.item(r, 0).text())
-            vals = {}
-            for header, col, db_col in self._HORAS_COLS:
-                raw = (self.table.item(r, col) or QTableWidgetItem("0")).text() or "0"
-                try:
-                    vals[db_col] = float(raw)
-                except ValueError:
-                    return QMessageBox.warning(self, "Error",
-                        f"Fila {r+1} ({header}): valor numérico requerido.")
-            obs = self.table.item(r, 9).text() if self.table.item(r, 9) else ""
-            exist = self.db.fetch_one(
-                "SELECT id FROM horas_empleado WHERE empleado_id=? AND periodo_id=?", (eid, self.periodo_id))
-            if exist:
-                self.db.execute_query(
-                    "UPDATE horas_empleado SET horas_regulares=?, horas_festivos=?, horas_domingos=?, horas_extra_diurnas=?, horas_extra_nocturnas=?, observacion=? WHERE empleado_id=? AND periodo_id=?",
-                    (vals["horas_regulares"], vals["horas_festivos"], vals["horas_domingos"],
-                     vals["horas_extra_diurnas"], vals["horas_extra_nocturnas"], obs, eid, self.periodo_id))
-            else:
-                self.db.execute_query(
-                    "INSERT INTO horas_empleado (empleado_id, periodo_id, horas_regulares, horas_festivos, horas_domingos, horas_extra_diurnas, horas_extra_nocturnas, observacion) VALUES (?,?,?,?,?,?,?,?)",
-                    (eid, self.periodo_id, vals["horas_regulares"], vals["horas_festivos"],
-                     vals["horas_domingos"], vals["horas_extra_diurnas"], vals["horas_extra_nocturnas"], obs))
+        with self.db.transaccion():  # una sola confirmación
+            for r in range(self.table.rowCount()):
+                eid = int(self.table.item(r, 0).text())
+                vals = {}
+                for header, col, db_col in self._HORAS_COLS:
+                    raw = (self.table.item(r, col) or QTableWidgetItem("0")).text() or "0"
+                    try:
+                        vals[db_col] = float(raw)
+                    except ValueError:
+                        return QMessageBox.warning(self, "Error",
+                            f"Fila {r+1} ({header}): valor numérico requerido.")
+                obs = self.table.item(r, 9).text() if self.table.item(r, 9) else ""
+                exist = self.db.fetch_one(
+                    "SELECT id FROM horas_empleado WHERE empleado_id=? AND periodo_id=?", (eid, self.periodo_id))
+                if exist:
+                    self.db.execute_query(
+                        "UPDATE horas_empleado SET horas_regulares=?, horas_festivos=?, horas_domingos=?, horas_extra_diurnas=?, horas_extra_nocturnas=?, observacion=? WHERE empleado_id=? AND periodo_id=?",
+                        (vals["horas_regulares"], vals["horas_festivos"], vals["horas_domingos"],
+                         vals["horas_extra_diurnas"], vals["horas_extra_nocturnas"], obs, eid, self.periodo_id))
+                else:
+                    self.db.execute_query(
+                        "INSERT INTO horas_empleado (empleado_id, periodo_id, horas_regulares, horas_festivos, horas_domingos, horas_extra_diurnas, horas_extra_nocturnas, observacion) VALUES (?,?,?,?,?,?,?,?)",
+                        (eid, self.periodo_id, vals["horas_regulares"], vals["horas_festivos"],
+                         vals["horas_domingos"], vals["horas_extra_diurnas"], vals["horas_extra_nocturnas"], obs))
         QMessageBox.information(self, "Éxito", "Horas guardadas correctamente.")
         self.accept()
 
@@ -1735,36 +1737,39 @@ class TabConfiguracion(QWidget):
     def _guardar(self):
         tipos = self.db.fetch_all(
             "SELECT tipo_hora FROM planilla_config_recargos ORDER BY id", ())
-        for r, (tipo,) in enumerate(tipos):
-            item = self.tbl_recargos.item(r, 1)
-            if not item:
-                continue
-            try:
-                recargo = float(item.text())
-            except ValueError:
-                return QMessageBox.warning(self, "Error",
-                    f"Fila {r+1}: el recargo debe ser un número válido.")
-            self.db.execute_query(
-                "UPDATE planilla_config_recargos SET recargo=? WHERE tipo_hora=?", (recargo, tipo))
-        for concepto, spin in self._ded_spins.items():
-            self.db.execute_query(
-                "UPDATE planilla_config_deducciones SET porcentaje=? WHERE concepto=?",
-                (spin.value(), concepto))
+        with self.db.transaccion():  # una sola confirmación
+            for r, (tipo,) in enumerate(tipos):
+                item = self.tbl_recargos.item(r, 1)
+                if not item:
+                    continue
+                try:
+                    recargo = float(item.text())
+                except ValueError:
+                    return QMessageBox.warning(self, "Error",
+                        f"Fila {r+1}: el recargo debe ser un número válido.")
+                self.db.execute_query(
+                    "UPDATE planilla_config_recargos SET recargo=? WHERE tipo_hora=?", (recargo, tipo))
+        with self.db.transaccion():  # una sola confirmación
+            for concepto, spin in self._ded_spins.items():
+                self.db.execute_query(
+                    "UPDATE planilla_config_deducciones SET porcentaje=? WHERE concepto=?",
+                    (spin.value(), concepto))
 
         # Guardar tramos de ISR (tasa se ingresa en %, se almacena en fracción)
-        for r, rid in enumerate(getattr(self, "_isr_ids", [])):
-            try:
-                desde = float((self.tbl_isr.item(r, 0) or QTableWidgetItem("0")).text() or 0)
-                hasta_txt = (self.tbl_isr.item(r, 1) or QTableWidgetItem("")).text().strip()
-                hasta = float(hasta_txt) if hasta_txt else None
-                tasa  = float((self.tbl_isr.item(r, 2) or QTableWidgetItem("0")).text() or 0) / 100
-                cuota = float((self.tbl_isr.item(r, 3) or QTableWidgetItem("0")).text() or 0)
-            except ValueError:
-                return QMessageBox.warning(self, "Error",
-                    f"Tramo ISR fila {r+1}: valores numéricos inválidos.")
-            self.db.execute_query(
-                "UPDATE planilla_isr_tramos SET desde=?, hasta=?, tasa=?, cuota_fija=? WHERE id=?",
-                (desde, hasta, tasa, cuota, rid))
+        with self.db.transaccion():  # una sola confirmación
+            for r, rid in enumerate(getattr(self, "_isr_ids", [])):
+                try:
+                    desde = float((self.tbl_isr.item(r, 0) or QTableWidgetItem("0")).text() or 0)
+                    hasta_txt = (self.tbl_isr.item(r, 1) or QTableWidgetItem("")).text().strip()
+                    hasta = float(hasta_txt) if hasta_txt else None
+                    tasa  = float((self.tbl_isr.item(r, 2) or QTableWidgetItem("0")).text() or 0) / 100
+                    cuota = float((self.tbl_isr.item(r, 3) or QTableWidgetItem("0")).text() or 0)
+                except ValueError:
+                    return QMessageBox.warning(self, "Error",
+                        f"Tramo ISR fila {r+1}: valores numéricos inválidos.")
+                self.db.execute_query(
+                    "UPDATE planilla_isr_tramos SET desde=?, hasta=?, tasa=?, cuota_fija=? WHERE id=?",
+                    (desde, hasta, tasa, cuota, rid))
         QMessageBox.information(self, "Éxito", "Configuración guardada correctamente.")
 
 
