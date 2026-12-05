@@ -50,6 +50,7 @@ from app.views.modulos.planilla import PlanillaView
 from app.views.modulos.rentabilidad_view import RentabilidadView
 from app.views.modulos.costo_platos import CostoPlatosView
 from app.utils.plataforma import ruta_recurso
+from app.utils import tema
 
 SIDEBAR_W_EXPANDED = 220
 SIDEBAR_W_COLLAPSED = 56
@@ -117,7 +118,7 @@ class MainWindow(QMainWindow):
         self.sidebar_collapsed = False
         self._nav_buttons = []  # list of {"btn": QPushButton, "text": str}
 
-        self.setWindowIcon(QIcon(ruta_recurso("assets/icons/app.ico")))
+        self.setWindowIcon(QApplication.windowIcon())
 
         self.init_ui()
         self.setup_menubar()
@@ -130,8 +131,15 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
     def aplicar_identidad(self):
         """Muestra en título, menú lateral y barra de estado qué restaurante es el que se está viendo."""
+        from app.utils.apariencia import aplicar_desde_bd
+
         ctrl = RestauranteController(self.db)
-        ident = ctrl.identidad()
+        ident = aplicar_desde_bd(self.db)  # tema de colores e ícono del restaurante
+        self.setWindowIcon(QApplication.windowIcon())
+        self.btn_toggle_sidebar.setIcon(
+            icono_flecha(1 if self.sidebar_collapsed else -1, tema.color("primario")))
+        if self.isVisible():
+            tema.colorear_barra_titulo(self)
         self.etiqueta_restaurante = ctrl.etiqueta(ident)
         self.setWindowTitle(f"{self.etiqueta_restaurante} — Italos Manager {etiqueta_version()}")
         self.lbl_sidebar_header.setPixmap(pixmap_logo(ident["logo"], 168, 46))
@@ -144,6 +152,10 @@ class MainWindow(QMainWindow):
             agregar_reciente(self.db.db_path, self.etiqueta_restaurante)
         except OSError:
             pass  # la lista de recientes es una comodidad: no debe impedir trabajar
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        tema.colorear_barra_titulo(self)  # barra de título con el color del tema (Windows 11)
 
     def _fit_to_screen(self):
         """Tamaño inicial según la pantalla: centrada en monitores amplios, maximizada en los chicos.
@@ -340,7 +352,7 @@ class MainWindow(QMainWindow):
         header_row.addWidget(self.lbl_sidebar_header)
 
         self.btn_toggle_sidebar = QPushButton()
-        self.btn_toggle_sidebar.setIcon(icono_flecha(-1, "#a20f22"))
+        self.btn_toggle_sidebar.setIcon(icono_flecha(-1, tema.color("primario")))
         self.btn_toggle_sidebar.setIconSize(QSize(14, 14))
         self.btn_toggle_sidebar.setProperty("skip-auto-icon", True)
         self.btn_toggle_sidebar.setToolTip("Ocultar / Mostrar panel")
@@ -393,123 +405,69 @@ class MainWindow(QMainWindow):
         )
         self.nav_scroll.setWidget(nav_widget)
 
-        # Nav buttons
-        self.btn_inicio = self.create_nav_button(
-            "Inicio / Dashboard", "assets/icons/nav_home.svg", self.show_dashboard
-        )
-        sidebar_layout.addWidget(self.btn_inicio)
-
-        self.btn_ventas = self.create_nav_button(
-            "Ventas", "assets/icons/nav_ventas.svg", self.show_ventas
-        )
-        sidebar_layout.addWidget(self.btn_ventas)
-
-        self.btn_compras = self.create_nav_button(
-            "Compras y Proveedores", "assets/icons/nav_compras.svg", self.show_compras
-        )
-        sidebar_layout.addWidget(self.btn_compras)
-
-        self.btn_inventario = self.create_nav_button(
-            "Inventario", "assets/icons/nav_inventario.svg", self.show_inventario
-        )
-        sidebar_layout.addWidget(self.btn_inventario)
-
-        self.btn_conteo = self.create_nav_button(
-            "Toma de Inventario", "assets/icons/nav_conteo.svg", self.show_conteo
-        )
-        sidebar_layout.addWidget(self.btn_conteo)
-
-        self.btn_insumos = self.create_nav_button(
-            "Catálogo de Insumos", "assets/icons/nav_insumos.svg", self.show_insumos
-        )
-        sidebar_layout.addWidget(self.btn_insumos)
-
-        self.btn_etiquetas = self.create_nav_button(
-            "Etiquetas / Códigos", "assets/icons/nav_etiquetas.svg", self.show_etiquetas
-        )
-        sidebar_layout.addWidget(self.btn_etiquetas)
-
-        self.btn_recetas = self.create_nav_button(
-            "Recetas (Fichas)", "assets/icons/nav_recetas.svg", self.show_recetas
-        )
-        sidebar_layout.addWidget(self.btn_recetas)
-
-        self.btn_menu = self.create_nav_button(
-            "Gestión de Menú", "assets/icons/nav_menu.svg", self.show_menu
-        )
-        sidebar_layout.addWidget(self.btn_menu)
-
-        self.btn_presupuestos = self.create_nav_button(
-            "Presupuestos", "assets/icons/nav_presupuestos.svg", self.show_presupuestos
-        )
-        sidebar_layout.addWidget(self.btn_presupuestos)
-
-        self.btn_consolidados = self.create_nav_button(
-            "Consolidados", "assets/icons/nav_consolidados.svg", self.show_consolidados
-        )
-        sidebar_layout.addWidget(self.btn_consolidados)
-
-        self.btn_rentabilidad = self.create_nav_button(
-            "Rentabilidad", "assets/icons/nav_rentabilidad.svg", self.show_rentabilidad
-        )
-        sidebar_layout.addWidget(self.btn_rentabilidad)
-
-        self.btn_costo_platos = self.create_nav_button(
-            "Costo de Platos", "assets/icons/nav_costo_platos.svg", self.show_costo_platos
-        )
-        sidebar_layout.addWidget(self.btn_costo_platos)
-
-        self.btn_grafico_precios = self.create_nav_button(
-            "Análisis de Precios", "assets/icons/nav_grafico_precios.svg", self.show_grafico_precios
-        )
-        sidebar_layout.addWidget(self.btn_grafico_precios)
-
-        self.btn_planilla = self.create_nav_button(
-            "Planilla", "assets/icons/nav_planilla.svg", self.show_planilla
-        )
-        sidebar_layout.addWidget(self.btn_planilla)
-
-        sidebar_layout.addStretch()
-
-        self.lbl_config = QLabel("Configuración")
-        self.lbl_config.setStyleSheet(
-            "color: #aaaaaa; font-size: 11px; font-weight: bold; margin-top: 6px; margin-left: 10px;"
-        )
-        sidebar_layout.addWidget(self.lbl_config)
-
-        self.btn_unidades = self.create_nav_button(
-            "Unidades de Medida", "assets/icons/nav_unidades.svg", self.show_unidades
-        )
-        sidebar_layout.addWidget(self.btn_unidades)
-
-        self.btn_sucursales = self.create_nav_button(
-            "Sucursales", "assets/icons/nav_sucursales.svg", self.show_sucursales
-        )
-        sidebar_layout.addWidget(self.btn_sucursales)
-
-        # Permisos por rol: se ocultan los módulos que el rol no puede ver
-        for modulo, btn in (
-            ("dashboard", self.btn_inicio), ("presupuestos", self.btn_presupuestos),
-            ("consolidados", self.btn_consolidados), ("rentabilidad", self.btn_rentabilidad),
-            ("costo_platos", self.btn_costo_platos), ("grafico_precios", self.btn_grafico_precios),
-            ("planilla", self.btn_planilla), ("sucursales", self.btn_sucursales),
-        ):
-            btn.setVisible(puede_ver(self.auth.rol, modulo))
-
-        if self.auth.rol == "admin":
-            self.btn_usuarios = self.create_nav_button(
-                "Gestión de Usuarios", "assets/icons/nav_usuarios.svg", self.show_usuarios
-            )
-            sidebar_layout.addWidget(self.btn_usuarios)
-
-            self.btn_db_config = self.create_nav_button(
-                "Configurar BD", "assets/icons/nav_db.svg",
-                self.manage_db_connection, checkable=False,
-            )
-            self.btn_db_config.setStyleSheet(
-                _NAV_BTN_EXPANDED + "QPushButton { color: #b8801f; }"
-            )
-            sidebar_layout.addWidget(self.btn_db_config)
+        # Menú lateral agrupado por tema, en el orden del flujo del negocio. Cada sección tiene un título fijo
+        # (con el menú colapsado se ve como una línea). (atributo, texto, ícono, acción, módulo para permisos)
+        es_admin = self.auth.rol == "admin"
+        secciones = [
+            (None, [("btn_inicio", "Panel de control", "nav_home", self.show_dashboard, "dashboard")]),
+            ("Operación diaria", [
+                ("btn_ventas", "Ventas", "nav_ventas", self.show_ventas, "ventas"),
+                ("btn_compras", "Compras y Proveedores", "nav_compras", self.show_compras, "compras"),
+            ]),
+            ("Inventario", [
+                ("btn_insumos", "Catálogo de Insumos", "nav_insumos", self.show_insumos, "insumos"),
+                ("btn_inventario", "Inventario (Kardex)", "nav_inventario", self.show_inventario, "inventario"),
+                ("btn_conteo", "Toma de Inventario", "nav_conteo", self.show_conteo, "conteo"),
+                ("btn_etiquetas", "Etiquetas / Códigos", "nav_etiquetas", self.show_etiquetas, "etiquetas"),
+            ]),
+            ("Menú y costos", [
+                ("btn_menu", "Gestión de Menú", "nav_menu", self.show_menu, "menu"),
+                ("btn_recetas", "Recetas (Fichas)", "nav_recetas", self.show_recetas, "recetas"),
+                ("btn_costo_platos", "Costo de Platos", "nav_costo_platos", self.show_costo_platos, "costo_platos"),
+                ("btn_grafico_precios", "Análisis de Precios", "nav_grafico_precios", self.show_grafico_precios,
+                 "grafico_precios"),
+            ]),
+            ("Finanzas", [
+                ("btn_consolidados", "Consolidados", "nav_consolidados", self.show_consolidados, "consolidados"),
+                ("btn_presupuestos", "Presupuestos", "nav_presupuestos", self.show_presupuestos, "presupuestos"),
+                ("btn_rentabilidad", "Rentabilidad", "nav_rentabilidad", self.show_rentabilidad, "rentabilidad"),
+            ]),
+            ("Personal", [("btn_planilla", "Planilla", "nav_planilla", self.show_planilla, "planilla")]),
+            ("Configuración", [
+                ("btn_unidades", "Unidades de Medida", "nav_unidades", self.show_unidades, "unidades"),
+                ("btn_sucursales", "Sucursales", "nav_sucursales", self.show_sucursales, "sucursales"),
+            ] + ([
+                ("btn_usuarios", "Gestión de Usuarios", "nav_usuarios", self.show_usuarios, "usuarios"),
+                ("btn_db_config", "Configurar BD", "nav_db", self.manage_db_connection, None),
+            ] if es_admin else [])),
+        ]
+        self._titulos_secciones = []  # [(QLabel título, QFrame línea)]
+        for titulo, items in secciones:
+            visibles = [it for it in items if it[4] is None or puede_ver(self.auth.rol, it[4])]
+            if titulo == "Configuración":
+                sidebar_layout.addStretch()  # la configuración queda al final del menú
+            if titulo and visibles:
+                lbl = QLabel(titulo.upper())
+                lbl.setStyleSheet("color: #aaaaaa; font-size: 10px; font-weight: bold; letter-spacing: 1px;"
+                                  "margin-top: 8px; margin-left: 10px;")
+                linea = QFrame()
+                linea.setFrameShape(QFrame.HLine)
+                linea.setStyleSheet("color: #f0e0e2; margin: 4px 6px;")
+                linea.setVisible(False)
+                sidebar_layout.addWidget(lbl)
+                sidebar_layout.addWidget(linea)
+                self._titulos_secciones.append((lbl, linea))
+                if titulo == "Configuración":
+                    self.lbl_config = lbl
+            for attr, texto, icono, accion, modulo in items:
+                btn = self.create_nav_button(texto, f"assets/icons/{icono}.svg", accion,
+                                             checkable=attr != "btn_db_config")
+                if attr == "btn_db_config":
+                    btn.setStyleSheet(_NAV_BTN_EXPANDED + "QPushButton { color: #b8801f; }")
+                setattr(self, attr, btn)
+                sidebar_layout.addWidget(btn)
+                # Permisos por rol: se ocultan los módulos que el rol no puede ver
+                btn.setVisible(modulo is None or puede_ver(self.auth.rol, modulo))
 
         self.lbl_db_info = QLabel()
         self.lbl_db_info.setStyleSheet(
@@ -578,13 +536,15 @@ class MainWindow(QMainWindow):
         self._sidebar_anim_group.start()
 
         # Update toggle arrow immediately
-        self.btn_toggle_sidebar.setIcon(icono_flecha(1 if self.sidebar_collapsed else -1, "#a20f22"))
+        self.btn_toggle_sidebar.setIcon(icono_flecha(1 if self.sidebar_collapsed else -1, tema.color("primario")))
 
         # Show/hide text elements
         self.lbl_sidebar_header.setVisible(not self.sidebar_collapsed)
         self.lbl_restaurante.setVisible(not self.sidebar_collapsed)
         self.sidebar_frame.setToolTip(getattr(self, "etiqueta_restaurante", "") if self.sidebar_collapsed else "")
-        self.lbl_config.setVisible(not self.sidebar_collapsed)
+        for lbl, linea in self._titulos_secciones:  # colapsado: el título se vuelve una línea
+            lbl.setVisible(not self.sidebar_collapsed)
+            linea.setVisible(self.sidebar_collapsed)
         self.lbl_db_info.setVisible(not self.sidebar_collapsed)
 
         # Update nav button texts and styles
@@ -596,6 +556,15 @@ class MainWindow(QMainWindow):
             else:
                 btn.setText(f"  {item['text']}")
                 btn.setStyleSheet(_NAV_BTN_EXPANDED)
+            btn.setToolTip(item["text"] if self.sidebar_collapsed else "")
+        # «Configurar BD» no es un módulo (no está en _nav_buttons): también se encoge; si conservara su texto,
+        # el contenido del menú quedaría más ancho que el menú colapsado y los íconos no se verían
+        if hasattr(self, "btn_db_config"):
+            colapsado = self.sidebar_collapsed
+            self.btn_db_config.setText("" if colapsado else "  Configurar BD")
+            self.btn_db_config.setToolTip("Configurar BD" if colapsado else "")
+            self.btn_db_config.setStyleSheet(
+                (_NAV_BTN_COLLAPSED if colapsado else _NAV_BTN_EXPANDED) + "QPushButton { color: #b8801f; }")
 
         # Logout button
         if self.sidebar_collapsed:
@@ -620,7 +589,7 @@ class MainWindow(QMainWindow):
 
         abs_icon_path = ruta_recurso(icon_path) if icon_path else ""
         if abs_icon_path and os.path.exists(abs_icon_path):
-            btn.setIcon(QIcon(abs_icon_path))
+            tema.poner_icono_svg(btn, abs_icon_path) if abs_icon_path.endswith(".svg") else                 btn.setIcon(QIcon(abs_icon_path))
         else:
             btn.setIcon(QIcon(ruta_recurso("assets/icons/app.ico")))
         btn.setIconSize(QSize(24, 24))

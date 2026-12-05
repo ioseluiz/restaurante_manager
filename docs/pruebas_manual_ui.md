@@ -29,6 +29,7 @@ Al terminar, restablecer la base original con **Configurar BD**.
 | A1 | Abrir con `config.json` apuntando a un archivo inexistente o a un `._algo.db` | Mensaje con el motivo y opción de elegir otra base o la predeterminada; no se cierra solo | |
 | A2 | Login con clave incorrecta | Rechaza el acceso | |
 | A3 | Ver el título, la barra de estado y **Ayuda → Acerca de** | Misma versión (`app/version.py`) en los tres | |
+| A3b | Menú lateral (admin) | Secciones en este orden: Panel de control · OPERACIÓN DIARIA (Ventas, Compras) · INVENTARIO (Catálogo, Inventario (Kardex), Toma de Inventario, Etiquetas) · MENÚ Y COSTOS (Menú, Recetas, Costo de Platos, Análisis de Precios) · FINANZAS (Consolidados, Presupuestos, Rentabilidad) · PERSONAL (Planilla) · CONFIGURACIÓN al final. Contraer el menú (‹): solo íconos con una línea entre secciones y el nombre al pasar el mouse. Como `empleado`: no aparecen Finanzas ni Personal | |
 | A4 | Abrir cada módulo y pulsar **F1** | Abre la guía de ese módulo; **Ctrl+F1** abre el índice | |
 | A5 | Login de la base de prueba | Título «Italos (prueba)», sucursal «Centro»; la lista **Restaurante** incluye la base de prueba | |
 | A6 | Ventana principal | Título «Italos (prueba) · Centro — Italos Manager v…»; recuadro con el nombre bajo el logo; barra de estado «Restaurante: Italos (prueba) · Centro» | |
@@ -44,6 +45,7 @@ Al terminar, restablecer la base original con **Configurar BD**.
 | B4 | Unidades de Medida | g, ml, und; crear y borrar una de prueba | |
 | B5 | Sucursales | Centro marcada como «esta sucursal», Norte sin marcar | |
 | B6 | Sucursales → **Datos del restaurante…**: cambiar nombre a «Roma», sucursal «Norte», cargar un logo PNG → Guardar | Título, menú lateral, barra de estado y recuadro muestran «Roma · Norte» y el logo nuevo; en la tabla, Norte pasa a «Sí». Volver a «Italos (prueba)» · Centro y **Usar el de Italos** | |
+| B6b | Datos del restaurante → Apariencia: tema «Azul marino», cargar un ícono PNG → Guardar | Botones, menú (íconos incluidos), recuadro del restaurante, gráfico y barra de título en azul; ícono nuevo en la ventana y la barra de tareas. «Aplicar a accesos directos…» (Windows) cambia el ícono del acceso del escritorio. Volver a «Italos (rojo)» y «Usar el de Italos» | |
 | B7 | Exportar el Excel de una toma de inventario | Primera fila con «Italos (prueba) · Centro» | |
 | B8 | Entrar como `gerente` → Sucursales | Ve el recuadro del restaurante sin el botón **Datos del restaurante…**; el menú Restaurante no tiene esa opción | |
 

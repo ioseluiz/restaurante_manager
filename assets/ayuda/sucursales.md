@@ -12,6 +12,16 @@ El recuadro superior muestra **qué restaurante es esta base de datos**: nombre,
 - Los datos se guardan **dentro de la base de datos**: si copia la base a otro equipo, el nombre y el logo viajan con ella.
 - Una base sin nombre configurado muestra «Italos». La primera vez que un administrador entra a una base así, el programa le pide estos datos (puede elegir **Más tarde**).
 
+## Apariencia: colores e ícono
+
+En **Datos del restaurante…**, la sección **Apariencia de la aplicación** personaliza cómo se ve la app con este restaurante (se guarda en la base de datos, como el nombre y el logo):
+
+- **Tema:** elija uno listo (Italos rojo, Vino, Azul marino, Verde, Gris carbón, Naranja) o **Personalizado** y pulse los botones de **Color principal** (botones, menú, encabezados, barra de título) y **Color de acento** (detalles y resaltados). La **vista previa** muestra cómo quedan. Los tonos claros (fondos, bordes, filas alternas) se calculan solos a partir del color principal.
+- **Ícono:** **Cargar ícono…** usa una imagen propia (mejor cuadrada y con fondo transparente) en la ventana, la barra de tareas, Alt+Tab y el círculo del inicio de sesión. **Usar el de Italos** vuelve al logo de Italos.
+- **Aplicar a accesos directos…** (Windows): hace que los accesos directos del escritorio y del menú Inicio usen el ícono de este restaurante (o el de Italos, si no tiene uno propio). Los accesos de «todos los usuarios» pueden necesitar abrir la app como administrador.
+
+Al guardar, la ventana cambia de inmediato. Al abrir otro restaurante se aplican sus colores e ícono. El ícono del programa instalado (ejecutable e instalador) es siempre el de Italos; los documentos exportados (Excel/PDF) conservan los colores de Italos.
+
 ## Tareas
 
 | Quiero… | Cómo |

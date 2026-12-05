@@ -11,7 +11,21 @@ La ventana de ayuda puede quedar abierta mientras trabaja.
 
 ## Cómo se organiza el programa
 
-El **menú lateral** da acceso a los módulos. El botón de la parte superior del menú lo contrae para ganar espacio. En pantallas pequeñas (laptops o Windows con escala alta) el menú lateral y el contenido de cada módulo se desplazan con la rueda del mouse o la barra de desplazamiento, y la ventana abre maximizada. Cada módulo se abre en el área principal; muchos tienen **pestañas** con pasos numerados.
+El **menú lateral** da acceso a los módulos, agrupados por tema en el orden del trabajo diario:
+
+| Sección | Módulos |
+|---|---|
+| *(arriba)* | Panel de control |
+| **Operación diaria** | Ventas · Compras y Proveedores |
+| **Inventario** | Catálogo de Insumos · Inventario (Kardex) · Toma de Inventario · Etiquetas / Códigos |
+| **Menú y costos** | Gestión de Menú · Recetas (Fichas) · Costo de Platos · Análisis de Precios |
+| **Finanzas** | Consolidados · Presupuestos · Rentabilidad |
+| **Personal** | Planilla |
+| **Configuración** (al final) | Unidades de Medida · Sucursales · Gestión de Usuarios · Configurar BD |
+
+Cada usuario ve solo los módulos de su rol; si no ve ninguno de una sección, el título de esa sección tampoco aparece.
+
+El botón de la parte superior del menú lo contrae para ganar espacio: quedan solo los íconos, separados por una línea entre secciones, y al pasar el mouse se ve el nombre de cada uno. En pantallas pequeñas (laptops o Windows con escala alta) el menú lateral y el contenido de cada módulo se desplazan con la rueda del mouse o la barra de desplazamiento, y la ventana abre maximizada. Cada módulo se abre en el área principal; muchos tienen **pestañas** con pasos numerados.
 
 Los módulos están conectados: lo que registra en uno alimenta a otros. Por eso conviene cargar los datos en orden.
 

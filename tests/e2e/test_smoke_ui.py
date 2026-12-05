@@ -97,3 +97,55 @@ def test_login_compacto_en_pantallas_bajas(db, sin_dialogos, monkeypatch):
 
     monkeypatch.setattr(lw, "alto_libre_pantalla", lambda: 574)  # 1366×768 al 125 %
     assert lw.LoginWindow(AuthController(db)).height() <= 540
+
+
+def _orden_menu(win):
+    """Títulos de sección y botones visibles del menú lateral, en orden."""
+    from PyQt5.QtWidgets import QLabel, QPushButton
+
+    lay = win.nav_scroll.widget().layout()
+    titulos = {id(lbl) for lbl, _linea in win._titulos_secciones}
+    out = []
+    for i in range(lay.count()):
+        w = lay.itemAt(i).widget()
+        if isinstance(w, QLabel) and id(w) in titulos and not w.isHidden():
+            out.append(w.text())
+        elif isinstance(w, QPushButton) and not w.isHidden():
+            out.append(w.text().strip())
+    return out
+
+
+def test_menu_agrupado_por_tema(ventana):
+    assert _orden_menu(ventana) == [
+        "Panel de control",
+        "OPERACIÓN DIARIA", "Ventas", "Compras y Proveedores",
+        "INVENTARIO", "Catálogo de Insumos", "Inventario (Kardex)", "Toma de Inventario", "Etiquetas / Códigos",
+        "MENÚ Y COSTOS", "Gestión de Menú", "Recetas (Fichas)", "Costo de Platos", "Análisis de Precios",
+        "FINANZAS", "Consolidados", "Presupuestos", "Rentabilidad",
+        "PERSONAL", "Planilla",
+        "CONFIGURACIÓN", "Unidades de Medida", "Sucursales", "Gestión de Usuarios", "Configurar BD",
+    ]
+
+
+def test_menu_del_empleado_oculta_secciones_vacias(db, esc, sin_dialogos):
+    win = _ventana_como(db, "emp2", "empleado")
+    try:
+        orden = _orden_menu(win)
+        assert "FINANZAS" not in orden and "PERSONAL" not in orden and "Panel de control" not in orden
+        assert orden[:3] == ["OPERACIÓN DIARIA", "Ventas", "Compras y Proveedores"]
+        assert orden[-2:] == ["CONFIGURACIÓN", "Unidades de Medida"]
+    finally:
+        win.close()
+
+
+def test_menu_colapsado_muestra_solo_iconos(ventana):
+    ventana.toggle_sidebar()
+    ventana._on_sidebar_anim_done()
+    assert all(not lbl.isVisibleTo(ventana) and linea.isVisibleTo(ventana)
+               for lbl, linea in ventana._titulos_secciones)
+    assert ventana.btn_db_config.text() == "" and ventana.btn_ventas.toolTip() == "Ventas"
+    # nada obliga al contenido a ser más ancho que el menú (si no, los íconos quedan fuera de la vista)
+    assert ventana.nav_scroll.widget().minimumSizeHint().width() <= ventana.nav_scroll.viewport().width() + 1
+    ventana.toggle_sidebar()
+    ventana._on_sidebar_anim_done()
+    assert ventana.btn_db_config.text().strip() == "Configurar BD"

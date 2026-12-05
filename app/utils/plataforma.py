@@ -58,3 +58,24 @@ def configurar_app(app):
     pal.setColor(QPalette.Disabled, QPalette.ButtonText, QColor("#aaaaaa"))
     pal.setColor(QPalette.Disabled, QPalette.WindowText, QColor("#aaaaaa"))
     app.setPalette(pal)
+
+
+def colorear_barra_titulo(ventana, color_hex, texto_hex="#ffffff"):
+    """Windows 11: color de la barra de título de una ventana (no hace nada en otros sistemas o versiones)."""
+    if not ES_WINDOWS:
+        return
+    try:
+        import ctypes
+
+        def colorref(h):
+            h = h.lstrip("#")
+            r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+            return ctypes.c_uint(r | (g << 8) | (b << 16))  # 0x00BBGGRR
+
+        hwnd = int(ventana.winId())
+        fondo, texto = colorref(color_hex), colorref(texto_hex)
+        dwm = ctypes.windll.dwmapi
+        dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(fondo), ctypes.sizeof(fondo))   # DWMWA_CAPTION_COLOR
+        dwm.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(texto), ctypes.sizeof(texto))   # DWMWA_TEXT_COLOR
+    except Exception:
+        pass

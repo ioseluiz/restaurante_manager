@@ -108,7 +108,7 @@ def main():
 
     # 2. Flujo de Login con bucle para permitir Cerrar Sesión
     while True:
-        login = LoginWindow(auth)
+        login = LoginWindow(auth)  # aplica el tema y el ícono del restaurante de la base abierta
 
         # Si el login es exitoso
         if login.exec_() == QDialog.Accepted:
