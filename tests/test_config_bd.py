@@ -89,3 +89,35 @@ def test_cambiar_a_una_base_valida_guarda_la_ruta(tmp_path, cfg):
 def test_get_db_path_tolera_una_configuracion_ilegible(cfg):
     cfg.write_text("{esto no es json", encoding="utf-8")
     assert config.get_db_path() == config.DEFAULT_DB
+
+
+def test_transaccion_confirma_una_vez_y_revierte_todo_si_falla(tmp_path):
+    db = DatabaseManager(str(tmp_path / "t.db"))
+    u = db.execute_query("INSERT INTO unidades_medida (nombre, abreviatura) VALUES ('Gramo','g')").lastrowid
+    commits = []
+    real = db.conn
+
+    class Espia:
+        def __getattr__(self, k):
+            return getattr(real, k)
+
+        def commit(self):
+            commits.append(1)
+            real.commit()
+
+    db.conn = Espia()
+    with db.transaccion():
+        for i in range(50):
+            db.execute_query("INSERT INTO insumos (nombre, unidad_base_id) VALUES (?,?)", (f"I{i}", u))
+        with db.transaccion():  # anidada: no confirma por su cuenta
+            db.execute_query("INSERT INTO insumos (nombre, unidad_base_id) VALUES ('anidado',?)", (u,))
+    assert len(commits) == 1
+    db.conn = real
+    with pytest.raises(RuntimeError):
+        with db.transaccion():
+            db.execute_query("INSERT INTO insumos (nombre, unidad_base_id) VALUES ('se pierde',?)", (u,))
+            raise RuntimeError("falla a mitad")
+    assert db.fetch_one("SELECT COUNT(*) FROM insumos")[0] == 51
+    db.execute_query("INSERT INTO insumos (nombre, unidad_base_id) VALUES ('fuera',?)", (u,))  # vuelve a confirmar sola
+    assert db.fetch_one("SELECT COUNT(*) FROM insumos")[0] == 52
+    db.conn.close()

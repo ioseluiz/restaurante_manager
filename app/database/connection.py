@@ -1,3 +1,4 @@
+import contextlib
 # [FILE: app/database/connection.py]
 import sqlite3
 import os
@@ -1332,8 +1333,28 @@ class DatabaseManager:
 
     def execute_query(self, query, params=()):
         self.cursor.execute(query, params)
-        self.conn.commit()
+        if not getattr(self, "_transacciones", 0):
+            self.conn.commit()
         return self.cursor
+
+    @contextlib.contextmanager
+    def transaccion(self):
+        """Agrupa muchas escrituras en UNA confirmación (y las revierte todas si algo falla).
+
+        Dentro del bloque, execute_query no confirma en cada llamada. Cada commit sincroniza el archivo en disco:
+        con cientos de filas (p. ej. una toma de inventario) y la base en un disco externo, confirmar fila por fila
+        tardaba tanto que macOS marcaba la app como «no responde». Admite bloques anidados."""
+        self._transacciones = getattr(self, "_transacciones", 0) + 1
+        try:
+            yield self.cursor
+        except Exception:
+            self._transacciones -= 1
+            if not self._transacciones:
+                self.conn.rollback()
+            raise
+        self._transacciones -= 1
+        if not self._transacciones:
+            self.conn.commit()
 
     def fetch_all(self, query, params=()):
         self.cursor.execute(query, params)

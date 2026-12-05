@@ -923,19 +923,21 @@ class CrearPresupuestoDialog(QDialog):
             presupuesto_id = self.db.cursor.lastrowid
             self.nuevo_presupuesto_id = presupuesto_id
 
-            for rid in reportes_ids:
-                self.db.execute_query(
-                    "INSERT INTO presupuesto_reportes (presupuesto_id, reporte_id) VALUES (?,?)",
-                    (presupuesto_id, int(rid)),
-                )
+            with self.db.transaccion():  # una sola confirmación
+                for rid in reportes_ids:
+                    self.db.execute_query(
+                        "INSERT INTO presupuesto_reportes (presupuesto_id, reporte_id) VALUES (?,?)",
+                        (presupuesto_id, int(rid)),
+                    )
 
             query_det_insert = """
                 INSERT INTO detalle_presupuestos 
                 (presupuesto_id, categoria_nombre, insumo_nombre, unidad_nombre, cantidad_requerida, monto_estimado, items_menu, detalle_calculo, porcentaje_usado) 
                 VALUES (?,?,?,?,?,?,?,?,?)
             """
-            for det in detalles_db:
-                self.db.execute_query(query_det_insert, (presupuesto_id, *det))
+            with self.db.transaccion():  # una sola confirmación
+                for det in detalles_db:
+                    self.db.execute_query(query_det_insert, (presupuesto_id, *det))
 
             QMessageBox.information(
                 self,
@@ -1517,11 +1519,13 @@ class VerPresupuestoDialog(QDialog):
                 VALUES (?,?,?,?,?,?,?,?,?)
             """
 
-            for det in detalles_db:
-                self.db.execute_query(query_det_insert, (self.presupuesto_id, *det))
+            with self.db.transaccion():  # una sola confirmación
+                for det in detalles_db:
+                    self.db.execute_query(query_det_insert, (self.presupuesto_id, *det))
 
-            for ext in extras:
-                self.db.execute_query(query_det_insert, (self.presupuesto_id, *ext))
+            with self.db.transaccion():  # una sola confirmación
+                for ext in extras:
+                    self.db.execute_query(query_det_insert, (self.presupuesto_id, *ext))
 
             recalcular_total_presupuesto(self.db, self.presupuesto_id)
 
@@ -1748,11 +1752,12 @@ class VerPresupuestoDialog(QDialog):
             "DELETE FROM detalle_presupuesto_gastos WHERE presupuesto_id = ?",
             (self.presupuesto_id,),
         )
-        for concepto, monto in gastos:
-            self.db.execute_query(
-                "INSERT INTO detalle_presupuesto_gastos (presupuesto_id, concepto, monto, observacion) VALUES (?,?,?,?)",
-                (self.presupuesto_id, concepto, monto, f"Copiado de N°{prev[1]}"),
-            )
+        with self.db.transaccion():  # una sola confirmación
+            for concepto, monto in gastos:
+                self.db.execute_query(
+                    "INSERT INTO detalle_presupuesto_gastos (presupuesto_id, concepto, monto, observacion) VALUES (?,?,?,?)",
+                    (self.presupuesto_id, concepto, monto, f"Copiado de N°{prev[1]}"),
+                )
         self._refrescar_gastos()
 
 

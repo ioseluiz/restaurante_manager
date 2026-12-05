@@ -1,9 +1,11 @@
+import contextlib
 import os
 import sys
 
 from PyQt5.QtCore import Qt, QDate
 from PyQt5.QtGui import QColor
 from PyQt5.QtWidgets import (
+    QApplication,
     QCheckBox,
     QComboBox,
     QDateEdit,
@@ -52,6 +54,16 @@ _ESTADO_STYLE = {
     "EN_PROCESO": ("#d0741d", "#ffffff"),
     "CERRADO":    ("#2e7d32", "#ffffff"),
 }
+
+
+@contextlib.contextmanager
+def _cursor_espera():
+    """Cursor de espera mientras se procesan muchas filas."""
+    QApplication.setOverrideCursor(Qt.WaitCursor)
+    try:
+        yield
+    finally:
+        QApplication.restoreOverrideCursor()
 
 
 def guardar_costo_conteo(db, conteo_id):
@@ -255,52 +267,53 @@ class NuevoConteoDialog(QDialog):
             ]
             cat_nombre = ", ".join(names) if len(names) <= 3 else f"{len(names)} categorías"
 
-        self.db.execute_query(
-            "INSERT INTO conteos_inventario (fecha, descripcion, categoria_id, categorias_ids, estado) VALUES (?,?,?,?,'EN_PROCESO')",
-            (fecha, desc, None, categorias_ids_str),
-        )
-        conteo_id = self.db.fetch_one("SELECT last_insert_rowid()")[0]
-
-        if is_todas:
-            insumos = self.db.fetch_all(
-                """SELECT i.id, i.nombre, i.stock_actual, u.nombre, c.nombre
-                   FROM insumos i
-                   JOIN unidades_medida u ON u.id = i.unidad_base_id
-                   LEFT JOIN categorias_insumos c ON c.id = i.categoria_id
-                   ORDER BY c.nombre, i.nombre"""
-            )
-        else:
-            placeholders = ",".join("?" * len(cat_ids))
-            insumos = self.db.fetch_all(
-                f"""SELECT i.id, i.nombre, i.stock_actual, u.nombre, c.nombre
-                   FROM insumos i
-                   JOIN unidades_medida u ON u.id = i.unidad_base_id
-                   LEFT JOIN categorias_insumos c ON c.id = i.categoria_id
-                   WHERE i.categoria_id IN ({placeholders})
-                   ORDER BY c.nombre, i.nombre""",
-                tuple(cat_ids),
-            )
-
-        filas_excel = []
-        for idx, ins in enumerate(insumos, 1):
-            insumo_id, nombre, stock, unidad, cat_n = ins
+        with self.db.transaccion(), _cursor_espera():  # una sola confirmación (rápido en discos externos)
             self.db.execute_query(
-                """INSERT INTO detalle_conteo_inventario
-                   (conteo_id, insumo_id, categoria_nombre, unidad_nombre, stock_teorico)
-                   VALUES (?,?,?,?,?)""",
-                (conteo_id, insumo_id, cat_n or "", unidad or "", stock or 0.0),
+                "INSERT INTO conteos_inventario (fecha, descripcion, categoria_id, categorias_ids, estado) VALUES (?,?,?,?,'EN_PROCESO')",
+                (fecha, desc, None, categorias_ids_str),
             )
-            presentaciones = self.db.fetch_all(
-                "SELECT nombre FROM presentaciones_compra WHERE insumo_id = ? ORDER BY nombre",
-                (insumo_id,),
-            )
-            filas_excel.append({
-                "numero": idx,
-                "nombre": nombre,
-                "unidad": unidad or "",
-                "presentaciones": [p[0] for p in presentaciones],
-                "insumo_id": insumo_id,
-            })
+            conteo_id = self.db.fetch_one("SELECT last_insert_rowid()")[0]
+
+            if is_todas:
+                insumos = self.db.fetch_all(
+                    """SELECT i.id, i.nombre, i.stock_actual, u.nombre, c.nombre
+                       FROM insumos i
+                       JOIN unidades_medida u ON u.id = i.unidad_base_id
+                       LEFT JOIN categorias_insumos c ON c.id = i.categoria_id
+                       ORDER BY c.nombre, i.nombre"""
+                )
+            else:
+                placeholders = ",".join("?" * len(cat_ids))
+                insumos = self.db.fetch_all(
+                    f"""SELECT i.id, i.nombre, i.stock_actual, u.nombre, c.nombre
+                       FROM insumos i
+                       JOIN unidades_medida u ON u.id = i.unidad_base_id
+                       LEFT JOIN categorias_insumos c ON c.id = i.categoria_id
+                       WHERE i.categoria_id IN ({placeholders})
+                       ORDER BY c.nombre, i.nombre""",
+                    tuple(cat_ids),
+                )
+
+            filas_excel = []
+            for idx, ins in enumerate(insumos, 1):
+                insumo_id, nombre, stock, unidad, cat_n = ins
+                self.db.execute_query(
+                    """INSERT INTO detalle_conteo_inventario
+                       (conteo_id, insumo_id, categoria_nombre, unidad_nombre, stock_teorico)
+                       VALUES (?,?,?,?,?)""",
+                    (conteo_id, insumo_id, cat_n or "", unidad or "", stock or 0.0),
+                )
+                presentaciones = self.db.fetch_all(
+                    "SELECT nombre FROM presentaciones_compra WHERE insumo_id = ? ORDER BY nombre",
+                    (insumo_id,),
+                )
+                filas_excel.append({
+                    "numero": idx,
+                    "nombre": nombre,
+                    "unidad": unidad or "",
+                    "presentaciones": [p[0] for p in presentaciones],
+                    "insumo_id": insumo_id,
+                })
 
         try:
             excel_path = generar_excel_conteo(conteo_id, fecha, desc, cat_nombre, filas_excel,
@@ -711,23 +724,24 @@ class ConteoActivoDialog(QDialog):
         return res
 
     def _guardar_cantidades(self):
-        for r in range(self.tbl_ingreso.rowCount()):
-            det_id = int(self.tbl_ingreso.item(r, 0).text())
-            cmb    = self.tbl_ingreso.cellWidget(r, 4)
-            spin   = self.tbl_ingreso.cellWidget(r, 5)
-            factor = cmb.currentData() if cmb else 1.0
-            contada_base = round(spin.value() * factor, 4)
+        with self.db.transaccion(), _cursor_espera():
+            for r in range(self.tbl_ingreso.rowCount()):
+                det_id = int(self.tbl_ingreso.item(r, 0).text())
+                cmb    = self.tbl_ingreso.cellWidget(r, 4)
+                spin   = self.tbl_ingreso.cellWidget(r, 5)
+                factor = cmb.currentData() if cmb else 1.0
+                contada_base = round(spin.value() * factor, 4)
 
-            row = self.db.fetch_one(
-                "SELECT stock_teorico FROM detalle_conteo_inventario WHERE id = ?", (det_id,)
-            )
-            teorico    = row[0] if row else 0.0
-            diferencia = round(contada_base - teorico, 4)
+                row = self.db.fetch_one(
+                    "SELECT stock_teorico FROM detalle_conteo_inventario WHERE id = ?", (det_id,)
+                )
+                teorico    = row[0] if row else 0.0
+                diferencia = round(contada_base - teorico, 4)
 
-            self.db.execute_query(
-                "UPDATE detalle_conteo_inventario SET cantidad_contada=?, diferencia=? WHERE id=?",
-                (contada_base, diferencia, det_id),
-            )
+                self.db.execute_query(
+                    "UPDATE detalle_conteo_inventario SET cantidad_contada=?, diferencia=? WHERE id=?",
+                    (contada_base, diferencia, det_id),
+                )
 
         QMessageBox.information(self, "Guardado", "Cantidades guardadas correctamente.")
         self._cargar_revision()
@@ -744,40 +758,41 @@ class ConteoActivoDialog(QDialog):
         if reply != QMessageBox.Yes:
             return
 
-        ajustados = 0
-        for r in range(self.tbl_revision.rowCount()):
-            det_id     = int(self.tbl_revision.item(r, 0).text())
-            chk_widget = self.tbl_revision.cellWidget(r, 7)
-            chk        = chk_widget.findChild(QCheckBox)
-            if not chk or not chk.isChecked():
-                continue
+        with self.db.transaccion(), _cursor_espera():  # ajustes + cierre: todo o nada
+            ajustados = 0
+            for r in range(self.tbl_revision.rowCount()):
+                det_id     = int(self.tbl_revision.item(r, 0).text())
+                chk_widget = self.tbl_revision.cellWidget(r, 7)
+                chk        = chk_widget.findChild(QCheckBox)
+                if not chk or not chk.isChecked():
+                    continue
 
-            motivo_edit = self.tbl_revision.cellWidget(r, 6)
-            motivo      = motivo_edit.text().strip() if motivo_edit else ""
+                motivo_edit = self.tbl_revision.cellWidget(r, 6)
+                motivo      = motivo_edit.text().strip() if motivo_edit else ""
 
-            row = self.db.fetch_one(
-                "SELECT insumo_id, diferencia, ajuste_aplicado FROM detalle_conteo_inventario WHERE id = ?",
-                (det_id,),
-            )
-            if not row or row[2]:
-                continue
-            insumo_id, diferencia, _ = row
-            if diferencia is None or diferencia == 0:
-                continue
+                row = self.db.fetch_one(
+                    "SELECT insumo_id, diferencia, ajuste_aplicado FROM detalle_conteo_inventario WHERE id = ?",
+                    (det_id,),
+                )
+                if not row or row[2]:
+                    continue
+                insumo_id, diferencia, _ = row
+                if diferencia is None or diferencia == 0:
+                    continue
 
-            _registrar_ajuste_kardex(self.db, insumo_id, diferencia, self.conteo_id, motivo)
+                _registrar_ajuste_kardex(self.db, insumo_id, diferencia, self.conteo_id, motivo)
+                self.db.execute_query(
+                    "UPDATE detalle_conteo_inventario SET aprobado=1, ajuste_aplicado=1, motivo_ajuste=? WHERE id=?",
+                    (motivo, det_id),
+                )
+                ajustados += 1
+
+            guardar_costo_conteo(self.db, self.conteo_id)
+            from datetime import datetime
             self.db.execute_query(
-                "UPDATE detalle_conteo_inventario SET aprobado=1, ajuste_aplicado=1, motivo_ajuste=? WHERE id=?",
-                (motivo, det_id),
+                "UPDATE conteos_inventario SET estado='CERRADO', fecha_cierre=? WHERE id=?",
+                (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), self.conteo_id),
             )
-            ajustados += 1
-
-        guardar_costo_conteo(self.db, self.conteo_id)
-        from datetime import datetime
-        self.db.execute_query(
-            "UPDATE conteos_inventario SET estado='CERRADO', fecha_cierre=? WHERE id=?",
-            (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), self.conteo_id),
-        )
 
         QMessageBox.information(
             self,

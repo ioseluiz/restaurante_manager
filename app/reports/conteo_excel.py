@@ -128,8 +128,12 @@ def generar_excel_conteo(conteo_id, fecha, descripcion, categoria_nombre, filas,
     r += 1
     ws.freeze_panes = ws.cell(row=r, column=1)
 
+    # Estilos creados una sola vez: crearlos por celda hacía lento el formato con cientos de insumos
+    f_datos, b_datos = _font(size=9), _border()
+    a_izq, a_centro = _align(h="left"), _align()
+    r_gris, r_blanco, r_amarillo = _fill(_GRAY), _fill(_WHITE), _fill(_YELLOW)
     for i, fila in enumerate(filas):
-        row_fill = _fill(_GRAY) if i % 2 == 0 else _fill(_WHITE)
+        row_fill = r_gris if i % 2 == 0 else r_blanco
         pres = _nombres_presentaciones(fila)
         pres_text = "\n".join(pres) if pres else "—"
         values = [fila["numero"], fila["nombre"], fila["unidad"], pres_text, fila["unidad"], None,
@@ -137,10 +141,10 @@ def generar_excel_conteo(conteo_id, fecha, descripcion, categoria_nombre, filas,
         for col, val in enumerate(values, 1):
             c = ws.cell(row=r, column=col)
             c.value = val
-            c.font = _font(size=9)
-            c.border = _border()
-            c.alignment = _align(h="left" if col in (2, 4) else "center")
-            c.fill = _fill(_YELLOW) if col in (5, 6) else row_fill
+            c.font = f_datos
+            c.border = b_datos
+            c.alignment = a_izq if col in (2, 4) else a_centro
+            c.fill = r_amarillo if col in (5, 6) else row_fill
         # Lista de unidades para «Contar en» (si los nombres lo permiten)
         opciones = [fila["unidad"]] + pres
         lista = ",".join(opciones)
