@@ -10,7 +10,7 @@ El menú lateral da acceso a los siguientes módulos:
 *   **Catálogo de Insumos:** insumos con unidad base y categoría, **presentaciones de compra** con precio e historial de precios, categorías y tipos de empaque.
 *   **Compras y Proveedores:** pedidos y compras (pendientes → recibidas), proveedores, resúmenes semanal y mensual y **abastecimiento interno** entre sucursales (cada sucursal lleva su propio inventario: el traslado se registra en ambas y cada una aplica su lado, con Kardex y anulación). Al recibir una compra sube el stock y se actualiza el costo (promedio ponderado). Las compras se pueden vincular a un presupuesto.
 *   **Inventario:** stock actual, valor del inventario y **Kardex** por insumo (compras recibidas, ventas diarias y ajustes por conteo).
-*   **Toma de Inventario:** sesiones de conteo físico (formato en Excel), revisión línea por línea y ajuste del stock.
+*   **Toma de Inventario:** sesiones de conteo físico con formato en Excel que se puede **llenar y volver a cargar** (unidad base o presentación por insumo; la app convierte y rechaza el Excel de otra sesión), escaneo de códigos, revisión línea por línea y ajuste del stock.
 *   **Etiquetas y Códigos:** códigos de barras/QR de insumos y presentaciones, escaneo e impresión de etiquetas en PDF.
 *   **Unidades de Medida** y **Sucursales**.
 
@@ -24,7 +24,8 @@ El menú lateral da acceso a los siguientes módulos:
 *   **Ventas:** carga de reportes del POS (**CSV**), historial y registro de ventas diarias por plato, que descuenta los insumos del inventario.
 *   **Presupuestos:** proyección de compras mensuales a partir de los reportes de ventas y las recetas, bloques de **planilla** y **gastos fijos**, y control de ejecución (presupuestado vs. real).
 *   **Consolidados:** Diario de Ventas (cierre diario), Chequera, Tarjetas de Crédito, Pagos en Efectivo (con desglose por categoría), Pagos con Yappy y Resumen General mensual.
-*   **Rentabilidad:** estado de resultados mensual y anual (ventas, costo de ventas real y teórico, gastos y utilidad).
+*   **Rentabilidad:** estado de resultados mensual y anual (ventas, costo de ventas real y teórico, gastos y utilidad) y **Cierre de mes**: conciliación entre módulos (ventas por plato contra caja, consumo real contra teórico por categoría, compras contra pagos, planilla devengada contra pagada y gastos clasificados), con exportación a Excel.
+*   **Mes de demostración verificable (septiembre 2025):** `python scripts/crear_bd_demo_sep2025.py` crea una base con datos reales del cliente; `python scripts/libro_verificacion_sep2025.py` genera un Excel con fórmulas que recalcula cada número (guion en `docs/demo_septiembre_2025.md`).
 *   **Panel de Control:** resumen del negocio (valor del inventario, ventas y utilidad del mes), con navegación a meses anteriores.
 
 ### 👥 Personal
@@ -33,7 +34,7 @@ El menú lateral da acceso a los siguientes módulos:
 ### 🔐 Seguridad, configuración y ayuda
 *   **Usuarios:** roles `admin` (todo), `gerente` (todo menos usuarios y configuración de la base de datos) y `empleado` (solo la operación diaria: sin Panel, Presupuestos, Consolidados, Rentabilidad, Costo de Platos, Análisis de Precios, Planilla ni Sucursales). Contraseñas cifradas con sal (PBKDF2).
 *   **Configurar BD** (administrador): cambiar la base de datos en uso y crear copias de respaldo.
-*   **Varios restaurantes:** cada instalación usa su propia base de datos, y la identidad del restaurante (nombre, sucursal de esta instalación, logo propio opcional, RUC, dirección y teléfono) se guarda **dentro de la base**. La interfaz la muestra en el título, el menú lateral, la barra de estado, el login y los encabezados de reportes. El login y el menú **Restaurante** permiten cambiar entre los restaurantes recientes del equipo (guardados en `config.json`); cambiar de restaurante cierra la sesión porque los usuarios son de cada base. Una base sin nombre muestra «Italos» y, al entrar un administrador, se abre un asistente para configurarla.
+*   **Varios restaurantes:** cada instalación usa su propia base de datos, y la identidad del restaurante (nombre, sucursal de esta instalación, logo propio opcional, RUC, dirección y teléfono) se guarda **dentro de la base**. La interfaz la muestra en el título, el menú lateral, la barra de estado, el login y los encabezados de reportes. El login y el menú **Restaurante** permiten cambiar entre los restaurantes recientes del equipo (guardados en `config.json`); cambiar de restaurante cierra la sesión porque los usuarios son de cada base. Una base sin nombre muestra «Italos» y, al entrar un administrador, se abre un asistente para configurarla. Cada restaurante puede tener además su **tema de colores** (principal y acento, con temas listos o selector) y su **ícono** (ventana, barra de tareas, login; en Windows también los accesos directos). El ícono del programa es el logo de Italos (`scripts/generar_iconos.py`); el tema traduce en tiempo real los colores de marca de toda la interfaz (`app/utils/tema.py`).
 *   **Ayuda en pantalla:** menú **Ayuda** (o **F1**) con la guía de cada módulo.
 
 > **Inventario:** el stock cambia por compras recibidas, **ventas diarias** (al pulsar «Actualizar Inventario (Kardex)» se descuentan los insumos según las recetas, con recetas por tanda y sub-recetas; «Reabrir Día» lo revierte), abastecimientos internos (envío baja, recepción sube) y ajustes por toma de inventario.
@@ -114,7 +115,7 @@ python main.py
 
 *   **Windows:** `pyinstaller main.spec` y luego Inno Setup con `installer.iss` (lo hace el CI).
 *   **macOS (en una Mac con Apple Silicon):** `pip install -r requirements-build.txt` y `./compilar_mac.sh` → `dist/Italos Manager.app` e `installer_output/ItalosManager_mac_arm64.dmg`.
-*   Ambos usan el mismo `main.spec`. El ícono de macOS (`assets/icons/app.icns`) se genera desde `app.ico` con `python scripts/generar_icns.py`.
+*   Ambos usan el mismo `main.spec`. Los íconos (`assets/icons/app.ico` y `app.icns`) se generan desde el logo de Italos (`assets/imgs/restaurant.png`) con `python scripts/generar_iconos.py`.
 *   `python main.py --smoke` (o el ejecutable con `--smoke`) abre todos los módulos sobre una base temporal y termina con código 0 si todo carga: el CI lo usa para comprobar el ejecutable empaquetado.
 *   Lo propio de cada sistema operativo (abrir archivos, recursos, apariencia) está en `app/utils/plataforma.py`.
 

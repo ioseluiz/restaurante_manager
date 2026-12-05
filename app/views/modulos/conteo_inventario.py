@@ -54,6 +54,14 @@ _ESTADO_STYLE = {
 }
 
 
+def guardar_costo_conteo(db, conteo_id):
+    """Guarda el costo de cada insumo al cerrar el conteo: el Cierre de mes valora el inventario con él."""
+    db.execute_query(
+        "UPDATE detalle_conteo_inventario SET costo_unitario = "
+        "(SELECT costo_unitario FROM insumos i WHERE i.id = detalle_conteo_inventario.insumo_id) "
+        "WHERE conteo_id = ?", (conteo_id,))
+
+
 def _registrar_ajuste_kardex(db, insumo_id, diferencia, conteo_id, motivo):
     row = db.fetch_one("SELECT stock_actual FROM insumos WHERE id = ?", (insumo_id,))
     stock_anterior = row[0] if row and row[0] is not None else 0.0
@@ -291,6 +299,7 @@ class NuevoConteoDialog(QDialog):
                 "nombre": nombre,
                 "unidad": unidad or "",
                 "presentaciones": [p[0] for p in presentaciones],
+                "insumo_id": insumo_id,
             })
 
         try:
@@ -364,6 +373,12 @@ class ConteoActivoDialog(QDialog):
         self.txt_scan.returnPressed.connect(self._on_scan)
         scan_row.addWidget(lbl_scan)
         scan_row.addWidget(self.txt_scan, 1)
+        btn_cargar_excel = QPushButton("Cargar Excel con cantidades…")
+        btn_cargar_excel.setToolTip(
+            "Carga el formato de esta sesión ya lleno (columnas «Contar en» y «Cant. Física»). Llena la tabla "
+            "para revisarla; luego pulse «Guardar Cantidades».")
+        btn_cargar_excel.clicked.connect(self._cargar_excel)
+        scan_row.addWidget(btn_cargar_excel)
         t1_layout.addLayout(scan_row)
 
         self.tbl_ingreso = QTableWidget()
@@ -617,6 +632,84 @@ class ConteoActivoDialog(QDialog):
             chk_layout.setContentsMargins(0, 0, 0, 0)
             self.tbl_revision.setCellWidget(r, 7, chk_widget)
 
+    # ── Carga desde el Excel lleno ────────────────────────────────────────────
+    def _cargar_excel(self):
+        from PyQt5.QtWidgets import QFileDialog
+
+        from app.reports.conteo_excel import leer_excel_conteo
+
+        ruta, _ = QFileDialog.getOpenFileName(self, "Excel de la toma de inventario (lleno)", "",
+                                              "Excel (*.xlsx *.xlsm)")
+        if not ruta:
+            return
+        try:
+            datos = leer_excel_conteo(ruta)
+        except Exception as e:
+            QMessageBox.warning(self, "Cargar Excel", f"No se pudo leer el archivo:\n{e}")
+            return
+        res = self.aplicar_cantidades(datos)
+        if res.get("rechazado"):
+            QMessageBox.warning(self, "Cargar Excel", res["rechazado"])
+            return
+        texto = (f"Cantidades cargadas: {res['cargadas']}\nFilas vacías (sin contar): {res['vacias']}\n")
+        if res["avisos"]:
+            texto += "\n" + "\n".join(res["avisos"]) + "\n"
+        if res["problemas"]:
+            texto += f"\nNo se cargaron {len(res['problemas'])} fila(s):\n" + "\n".join(
+                f"• {p}" for p in res["problemas"][:25])
+            if len(res["problemas"]) > 25:
+                texto += f"\n… y {len(res['problemas']) - 25} más"
+        texto += "\n\nRevise la tabla (las filas cargadas quedan resaltadas) y pulse «Guardar Cantidades»."
+        QMessageBox.information(self, "Excel cargado", texto)
+
+    def aplicar_cantidades(self, datos):
+        """Pone en la tabla de ingreso lo leído del Excel. No guarda: el usuario revisa y pulsa Guardar.
+
+        datos: resultado de leer_excel_conteo. Devuelve {cargadas, vacias, problemas, avisos, rechazado}.
+        """
+        from app.utils.importar_costeo_excel import norm
+
+        res = {"cargadas": 0, "vacias": datos.get("vacias", 0), "problemas": [], "avisos": [], "rechazado": None}
+        archivo_id = datos.get("conteo_id")
+        if archivo_id is not None and int(archivo_id) != int(self.conteo_id):
+            res["rechazado"] = (f"Este Excel es de la sesión #{archivo_id} y está abierta la sesión #{self.conteo_id}. "
+                                "Abra la sesión correcta o genere el formato de esta sesión.")
+            return res
+        if archivo_id is None:
+            res["avisos"].append("El archivo es de un formato anterior (sin identificación): los insumos se "
+                                 "buscaron por nombre.")
+        por_nombre = {norm(self.tbl_ingreso.item(r, 2).text()): r for r in range(self.tbl_ingreso.rowCount())}
+        resaltado = QColor("#fff3c4")
+        for ln in datos.get("lineas", []):
+            ref = f"Fila {ln['fila']} «{ln['nombre']}»"
+            if ln.get("error"):
+                res["problemas"].append(f"{ref}: {ln['error']}")
+                continue
+            r = self._fila_por_insumo.get(ln["insumo_id"]) if ln.get("insumo_id") is not None else \
+                por_nombre.get(norm(ln["nombre"]))
+            if r is None:
+                res["problemas"].append(f"{ref}: el insumo no forma parte de esta sesión")
+                continue
+            cmb = self.tbl_ingreso.cellWidget(r, 4)
+            spin = self.tbl_ingreso.cellWidget(r, 5)
+            idx = 0
+            unidad = norm(ln.get("unidad"))
+            if unidad:
+                idx = next((i for i in range(cmb.count())
+                            if norm(cmb.itemText(i).split("  (×")[0]) == unidad), -1)
+                if idx < 0:
+                    opciones = ", ".join(cmb.itemText(i).split("  (×")[0] for i in range(cmb.count()))
+                    res["problemas"].append(f"{ref}: unidad «{ln['unidad']}» no reconocida (use: {opciones})")
+                    continue
+            cmb.setCurrentIndex(idx)
+            spin.setValue(ln["cantidad"])
+            for c in (1, 2, 3):
+                item = self.tbl_ingreso.item(r, c)
+                if item:
+                    item.setBackground(resaltado)
+            res["cargadas"] += 1
+        return res
+
     def _guardar_cantidades(self):
         for r in range(self.tbl_ingreso.rowCount()):
             det_id = int(self.tbl_ingreso.item(r, 0).text())
@@ -679,6 +772,7 @@ class ConteoActivoDialog(QDialog):
             )
             ajustados += 1
 
+        guardar_costo_conteo(self.db, self.conteo_id)
         from datetime import datetime
         self.db.execute_query(
             "UPDATE conteos_inventario SET estado='CERRADO', fecha_cierre=? WHERE id=?",
@@ -722,6 +816,7 @@ class ConteoActivoDialog(QDialog):
                 "nombre": nombre,
                 "unidad": unidad,
                 "presentaciones": [p[0] for p in presentaciones],
+                "insumo_id": insumo_id,
             })
         try:
             path = generar_excel_conteo(self.conteo_id, fecha, desc, cat_nombre, filas_excel,

@@ -29,6 +29,7 @@ Al terminar, restablecer la base original con **Configurar BD**.
 | A1 | Abrir con `config.json` apuntando a un archivo inexistente o a un `._algo.db` | Mensaje con el motivo y opción de elegir otra base o la predeterminada; no se cierra solo | |
 | A2 | Login con clave incorrecta | Rechaza el acceso | |
 | A3 | Ver el título, la barra de estado y **Ayuda → Acerca de** | Misma versión (`app/version.py`) en los tres | |
+| A3b | Menú lateral (admin) | Secciones en este orden: Panel de control · OPERACIÓN DIARIA (Ventas, Compras) · INVENTARIO (Catálogo, Inventario (Kardex), Toma de Inventario, Etiquetas) · MENÚ Y COSTOS (Menú, Recetas, Costo de Platos, Análisis de Precios) · FINANZAS (Consolidados, Presupuestos, Rentabilidad) · PERSONAL (Planilla) · CONFIGURACIÓN al final. Contraer el menú (‹): solo íconos con una línea entre secciones y el nombre al pasar el mouse. Como `empleado`: no aparecen Finanzas ni Personal | |
 | A4 | Abrir cada módulo y pulsar **F1** | Abre la guía de ese módulo; **Ctrl+F1** abre el índice | |
 | A5 | Login de la base de prueba | Título «Italos (prueba)», sucursal «Centro»; la lista **Restaurante** incluye la base de prueba | |
 | A6 | Ventana principal | Título «Italos (prueba) · Centro — Italos Manager v…»; recuadro con el nombre bajo el logo; barra de estado «Restaurante: Italos (prueba) · Centro» | |
@@ -44,6 +45,7 @@ Al terminar, restablecer la base original con **Configurar BD**.
 | B4 | Unidades de Medida | g, ml, und; crear y borrar una de prueba | |
 | B5 | Sucursales | Centro marcada como «esta sucursal», Norte sin marcar | |
 | B6 | Sucursales → **Datos del restaurante…**: cambiar nombre a «Roma», sucursal «Norte», cargar un logo PNG → Guardar | Título, menú lateral, barra de estado y recuadro muestran «Roma · Norte» y el logo nuevo; en la tabla, Norte pasa a «Sí». Volver a «Italos (prueba)» · Centro y **Usar el de Italos** | |
+| B6b | Datos del restaurante → Apariencia: tema «Azul marino», cargar un ícono PNG → Guardar | Botones, menú (íconos incluidos), recuadro del restaurante, gráfico y barra de título en azul; ícono nuevo en la ventana y la barra de tareas. «Aplicar a accesos directos…» (Windows) cambia el ícono del acceso del escritorio. Volver a «Italos (rojo)» y «Usar el de Italos» | |
 | B7 | Exportar el Excel de una toma de inventario | Primera fila con «Italos (prueba) · Centro» | |
 | B8 | Entrar como `gerente` → Sucursales | Ve el recuadro del restaurante sin el botón **Datos del restaurante…**; el menú Restaurante no tiene esa opción | |
 
@@ -110,6 +112,8 @@ Al terminar, restablecer la base original con **Configurar BD**.
 | F2 | Ingresar Conteo: Arroz 20 400, el resto igual al teórico | Diferencia Arroz −100 | |
 | F3 | Revisión y Aprobación → aprobar → **Aplicar Ajustes y Cerrar Sesión** | Arroz 20 400; Kardex AJUSTE_INVENTARIO −100; sesión CERRADO | |
 | F4 | Exportar el conteo a PDF/Excel | Archivo con las mismas cifras | |
+| F5 | Nueva sesión (Víveres) → en el Excel: Arroz «Contar en» = Saco 10 kg, Cant. Física 2; Aceite 750; Tomate vacío → guardar → Ingresar Conteo → **Cargar Excel con cantidades…** | Resumen: 2 cargadas, 1 vacía; Arroz en «Saco 10 kg» = 20 000 g, Aceite 750 ml (filas resaltadas); Tomate sin cambios. Guardar → la revisión muestra las diferencias | |
+| F6 | Cargar el Excel de **otra** sesión | Rechazo: «Este Excel es de la sesión #…»; la tabla no cambia | |
 
 ## G. Etiquetas y códigos
 
@@ -154,6 +158,7 @@ Al terminar, restablecer la base original con **Configurar BD**.
 | J3 | Utilidad | Bruta −19.00 · Neta −2 279.00 | |
 | J4 | Comparativo anual 2026 | Mayo y junio con datos; junio: ventas 33 795 · costo real 10 000 · gastos 6 060 · utilidad neta 17 735 | |
 | J5 | Compras por categoría (referencia) | Carnes 60 · Víveres 38 · Sin categoría 22 | |
+| J7 | Base demo (`scripts/crear_bd_demo_sep2025.py`) → Rentabilidad → septiembre 2025 → **Cierre de mes** | «6 de 6 secciones cuadran»: caja 42 892.46 = platos 42 140.01 + sobrante 752.45; consumo real 23 183.09 contra teórico 15 771.21 (32 % no explicado); compras = costo pagado; planilla bruta 4 912.39; gastos sin clasificar 0; utilidad 2 678.72. «Exportar cierre (Excel)» abre el archivo | |
 | J6 | Panel de Control → ◀ hasta Mayo 2026 | Ventas del Mes $201.00 · Utilidad −2 279.00 · Top: Arroz con pollo 20, Pollo con arroz 10 · barra de mayo destacada; «Mes actual» vuelve al de hoy y ▶ queda inactivo | |
 
 ## K. Planilla

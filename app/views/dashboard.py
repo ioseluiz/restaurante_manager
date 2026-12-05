@@ -14,6 +14,7 @@ from PyQt5.QtCore import QSize, Qt
 from PyQt5.QtGui import QColor
 
 from app.utils.button_icons import icono_flecha
+from app.utils import tema
 
 _RED   = "#a20f22"
 _ORANGE = "#d0741d"
@@ -63,7 +64,7 @@ class _BarChart(FigureCanvas):
 
         x = list(range(len(labels)))
         # El mes elegido en el panel va en rojo; los demás, atenuados
-        colores = [_RED if destacar is None or i == destacar else "#e3a5ad" for i in x]
+        colores = [tema.color("primario") if destacar is None or i == destacar else tema.color("atenuado") for i in x]
         bars = self.ax.bar(x, values, color=colores, width=0.55, zorder=2,
                            edgecolor="white", linewidth=0.5)
 
@@ -419,7 +420,7 @@ class DashboardView(QWidget):
             it = QTableWidgetItem(f"{stock:.2f}")
             it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
             if stock <= 0:
-                it.setForeground(QColor(_RED))
+                it.setForeground(QColor(tema.color("primario")))
             tbl_s.setItem(r, 1, it)
 
         self._cargar_mes()

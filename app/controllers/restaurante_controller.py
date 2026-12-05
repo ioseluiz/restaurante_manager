@@ -32,12 +32,17 @@ class RestauranteController:
         texto = {c: ((valores.get(c) or (None, None))[0] or "").strip() for c in CAMPOS_TEXTO}
         local = self.sucursal_local()
         logo = (valores.get("logo") or (None, None))[1]
+        icono = (valores.get("icono") or (None, None))[1]
         return {
             **texto,
             "nombre": texto["nombre"] or NOMBRE_POR_DEFECTO,
             "sucursal": local[1] if local else "",
             "logo": bytes(logo) if logo else None,
             "configurado": bool(texto["nombre"]),
+            # Apariencia: colores del tema (vacíos = rojo Italos) e ícono propio (None = el de Italos)
+            "color_primario": ((valores.get("color_primario") or (None, None))[0] or "").strip(),
+            "color_acento": ((valores.get("color_acento") or (None, None))[0] or "").strip(),
+            "icono": bytes(icono) if icono else None,
         }
 
     def etiqueta(self, ident=None):
@@ -76,6 +81,27 @@ class RestauranteController:
             self.db.cursor.execute("UPDATE sucursales SET es_principal = 1 WHERE id = ?", (row[0],))
         else:
             self.db.cursor.execute("INSERT INTO sucursales (nombre, es_principal) VALUES (?, 1)", (nombre,))
+
+    def guardar_apariencia(self, color_primario, color_acento, icono):
+        """Colores del tema (#rrggbb; vacío = el de Italos) e ícono propio (bytes PNG cuadrado o None)."""
+        from app.utils.tema import es_color
+
+        for clave, valor in (("color_primario", color_primario), ("color_acento", color_acento)):
+            if valor and not es_color(valor):
+                raise ValueError(f"Color no válido: {valor}")
+            self.cur_upsert(clave, (valor or "").lower(), None)
+        if icono:
+            self.db.cursor.execute(
+                "INSERT INTO restaurante_config (clave, blob) VALUES ('icono', ?) "
+                "ON CONFLICT(clave) DO UPDATE SET blob = excluded.blob", (icono,))
+        else:
+            self.db.cursor.execute("DELETE FROM restaurante_config WHERE clave = 'icono'")
+        self.db.conn.commit()
+
+    def cur_upsert(self, clave, valor, blob):
+        self.db.cursor.execute(
+            "INSERT INTO restaurante_config (clave, valor, blob) VALUES (?, ?, ?) "
+            "ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor, blob = excluded.blob", (clave, valor, blob))
 
     def guardar_logo(self, datos):
         """Guarda el logo (bytes PNG, ya redimensionado) o lo quita si `datos` es None."""

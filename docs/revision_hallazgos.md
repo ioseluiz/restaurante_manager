@@ -50,6 +50,9 @@ Severidad: **Alta** = número incorrecto que ve el cliente · **Media** = error 
 | H17 | Baja | Planilla | Las provisiones solo se registran al pulsar «Calcular Planilla» | revisión de código | No | Pendiente |
 | H18 | Baja | Presupuestos | La lógica de generar y recalcular está duplicada (≈250 líneas) | prueba de igualdad | No | **Corregido** |
 | H19 | Baja | Compras | `procesar_recepcion` es código muerto y no actualiza el costo promedio | revisión de código | No | **Corregido** |
+| H21 | Media | Costo de Platos | Los indirectos suman la CSS pagada como gasto **y** dentro de la planilla devengada, que ya trae las cargas patronales | mes de demostración de septiembre 2025 | Sí | Pendiente |
+| H22 | Media | Costo de Platos | Las líneas de acompañamiento del POS a precio simbólico (taza de arroz, papitas, soda) cuentan como «platos vendidos» y bajan el indirecto por plato | mes de demostración de septiembre 2025 | Sí | Pendiente |
+| H23 | — | Planilla | Cargas patronales calculadas (778.61) contra la CSS pagada según la contadora (996.24) en septiembre 2025 | cierre de mes de septiembre 2025 | Sí (contadora) | Pendiente |
 | H20 | — | Presupuestos | El presupuesto no proyecta ingresos ni utilidad; el del cliente es un estado de resultados completo | conciliación | Sí | Pendiente |
 
 Descartados tras verificar: **H3** (las recetas guardan siempre en unidad base: el editor, Recetas e importador

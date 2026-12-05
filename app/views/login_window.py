@@ -1,6 +1,5 @@
 import sys
 import os
-import ctypes
 from PyQt5.QtWidgets import (
     QApplication,
     QDialog,
@@ -18,28 +17,12 @@ from PyQt5.QtCore import Qt, QRectF
 from PyQt5.QtGui import QIcon, QPainter, QBrush, QPen, QPainterPath, QPixmap, QColor
 
 from app.styles import COLORS
+from app.utils import tema
 from app.controllers.restaurante_controller import RestauranteController
 from app.database.config import agregar_reciente, get_recientes
 from app.utils.plataforma import ruta_recurso
 
 _ABRIR_OTRA = "__abrir_otra__"
-
-# #a20f22 en formato COLORREF Windows (0x00BBGGRR): R=0xA2, G=0x0F, B=0x22
-_RED_COLORREF = ctypes.c_uint(0x220FA2)
-_WHITE_COLORREF = ctypes.c_uint(0xFFFFFF)
-_DWMWA_CAPTION_COLOR = 35
-_DWMWA_TEXT_COLOR = 36
-
-
-def _apply_dwm_colors(hwnd):
-    try:
-        dwm = ctypes.windll.dwmapi
-        dwm.DwmSetWindowAttribute(hwnd, _DWMWA_CAPTION_COLOR, ctypes.byref(_RED_COLORREF), ctypes.sizeof(_RED_COLORREF))
-        dwm.DwmSetWindowAttribute(hwnd, _DWMWA_TEXT_COLOR, ctypes.byref(_WHITE_COLORREF), ctypes.sizeof(_WHITE_COLORREF))
-    except Exception:
-        pass
-
-
 
 
 class CircularImageLabel(QLabel):
@@ -51,6 +34,14 @@ class CircularImageLabel(QLabel):
         self._bg_color = QColor(bg_color)
         self._pixmap = QPixmap(image_path)
         self.setFixedSize(size, size)
+
+    def cambiar(self, pixmap=None, border_color=None):
+        """Otra imagen (p. ej. el ícono del restaurante) y/o color de borde (el del tema)."""
+        if pixmap is not None and not pixmap.isNull():
+            self._pixmap = pixmap
+        if border_color:
+            self._border_color = QColor(border_color)
+        self.update()
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -92,7 +83,7 @@ class LoginWindow(QDialog):
     def __init__(self, auth_controller):
         super().__init__()
         self.auth = auth_controller
-        self.setWindowIcon(QIcon(ruta_recurso("assets/icons/app.ico")))
+        self.setWindowIcon(QApplication.windowIcon())
         # Pantallas bajas (laptops, escala de Windows alta): imagen y márgenes más chicos
         self._compacto = alto_libre_pantalla() < 760
         self.init_ui()
@@ -105,13 +96,13 @@ class LoginWindow(QDialog):
         layout.setContentsMargins(50, 16 if self._compacto else 30, 50, 16 if self._compacto else 30)
         layout.setSpacing(6 if self._compacto else 12)
 
-        img_label = CircularImageLabel(
+        self.img_label = CircularImageLabel(
             ruta_recurso("assets/imgs/restaurant.png"),
             size=80 if self._compacto else 150,
-            border_color="#a20f22",
+            border_color=tema.color("primario"),
             bg_color="#000000",
         )
-        layout.addWidget(img_label, alignment=Qt.AlignCenter)
+        layout.addWidget(self.img_label, alignment=Qt.AlignCenter)
 
         # Nombre del restaurante de la base abierta (mostrar_restaurante)
         self.lbl_titulo = QLabel()
@@ -190,9 +181,18 @@ class LoginWindow(QDialog):
 
     def mostrar_restaurante(self):
         """Título, sucursal y selector según la base de datos abierta."""
+        from app.utils.apariencia import aplicar_desde_bd
+
         db = self.auth.db
         ctrl = RestauranteController(db)
-        ident = ctrl.identidad()
+        ident = aplicar_desde_bd(db)  # tema de colores e ícono de este restaurante
+        self.setWindowIcon(QApplication.windowIcon())
+        px = QPixmap()
+        if not (ident.get("icono") and px.loadFromData(ident["icono"])):
+            px = QPixmap(ruta_recurso("assets/imgs/restaurant.png"))
+        self.img_label.cambiar(px, tema.color("primario"))
+        if self.isVisible():
+            tema.colorear_barra_titulo(self)
         etiqueta = ctrl.etiqueta(ident)
         self.setWindowTitle(f"Iniciar sesión — {etiqueta}")
         self.lbl_titulo.setText(ident["nombre"])
@@ -229,7 +229,7 @@ class LoginWindow(QDialog):
 
     def showEvent(self, event):
         super().showEvent(event)
-        _apply_dwm_colors(int(self.winId()))
+        tema.colorear_barra_titulo(self)  # barra de título con el color del tema
 
     def txt_pass_focus(self):
         self.txt_pass.setFocus()

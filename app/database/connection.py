@@ -742,7 +742,9 @@ class DatabaseManager:
         # mayúsculas) y gramos que pesa 1 ml tal como se mide en cocina (cebolla picada ≈ 0.5): permite
         # convertir recetas medidas con taza/cucharón a la unidad del insumo.
         for ddl in ("ALTER TABLE insumos ADD COLUMN codigo TEXT",
-                    "ALTER TABLE insumos ADD COLUMN gramos_por_ml REAL"):
+                    "ALTER TABLE insumos ADD COLUMN gramos_por_ml REAL",
+                    # costo del insumo al cerrar el conteo: valora el inventario a esa fecha (Cierre de mes)
+                    "ALTER TABLE detalle_conteo_inventario ADD COLUMN costo_unitario REAL"):
             try:
                 self.cursor.execute(ddl)
             except sqlite3.OperationalError:
