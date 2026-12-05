@@ -10,7 +10,7 @@ El menú lateral da acceso a los siguientes módulos:
 *   **Catálogo de Insumos:** insumos con unidad base y categoría, **presentaciones de compra** con precio e historial de precios, categorías y tipos de empaque.
 *   **Compras y Proveedores:** pedidos y compras (pendientes → recibidas), proveedores, resúmenes semanal y mensual y **abastecimiento interno** entre sucursales (cada sucursal lleva su propio inventario: el traslado se registra en ambas y cada una aplica su lado, con Kardex y anulación). Al recibir una compra sube el stock y se actualiza el costo (promedio ponderado). Las compras se pueden vincular a un presupuesto.
 *   **Inventario:** stock actual, valor del inventario y **Kardex** por insumo (compras recibidas, ventas diarias y ajustes por conteo).
-*   **Toma de Inventario:** sesiones de conteo físico (formato en Excel), revisión línea por línea y ajuste del stock.
+*   **Toma de Inventario:** sesiones de conteo físico con formato en Excel que se puede **llenar y volver a cargar** (unidad base o presentación por insumo; la app convierte y rechaza el Excel de otra sesión), escaneo de códigos, revisión línea por línea y ajuste del stock.
 *   **Etiquetas y Códigos:** códigos de barras/QR de insumos y presentaciones, escaneo e impresión de etiquetas en PDF.
 *   **Unidades de Medida** y **Sucursales**.
 
@@ -24,7 +24,8 @@ El menú lateral da acceso a los siguientes módulos:
 *   **Ventas:** carga de reportes del POS (**CSV**), historial y registro de ventas diarias por plato, que descuenta los insumos del inventario.
 *   **Presupuestos:** proyección de compras mensuales a partir de los reportes de ventas y las recetas, bloques de **planilla** y **gastos fijos**, y control de ejecución (presupuestado vs. real).
 *   **Consolidados:** Diario de Ventas (cierre diario), Chequera, Tarjetas de Crédito, Pagos en Efectivo (con desglose por categoría), Pagos con Yappy y Resumen General mensual.
-*   **Rentabilidad:** estado de resultados mensual y anual (ventas, costo de ventas real y teórico, gastos y utilidad).
+*   **Rentabilidad:** estado de resultados mensual y anual (ventas, costo de ventas real y teórico, gastos y utilidad) y **Cierre de mes**: conciliación entre módulos (ventas por plato contra caja, consumo real contra teórico por categoría, compras contra pagos, planilla devengada contra pagada y gastos clasificados), con exportación a Excel.
+*   **Mes de demostración verificable (septiembre 2025):** `python scripts/crear_bd_demo_sep2025.py` crea una base con datos reales del cliente; `python scripts/libro_verificacion_sep2025.py` genera un Excel con fórmulas que recalcula cada número (guion en `docs/demo_septiembre_2025.md`).
 *   **Panel de Control:** resumen del negocio (valor del inventario, ventas y utilidad del mes), con navegación a meses anteriores.
 
 ### 👥 Personal

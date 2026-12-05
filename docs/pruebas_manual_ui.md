@@ -110,6 +110,8 @@ Al terminar, restablecer la base original con **Configurar BD**.
 | F2 | Ingresar Conteo: Arroz 20 400, el resto igual al teórico | Diferencia Arroz −100 | |
 | F3 | Revisión y Aprobación → aprobar → **Aplicar Ajustes y Cerrar Sesión** | Arroz 20 400; Kardex AJUSTE_INVENTARIO −100; sesión CERRADO | |
 | F4 | Exportar el conteo a PDF/Excel | Archivo con las mismas cifras | |
+| F5 | Nueva sesión (Víveres) → en el Excel: Arroz «Contar en» = Saco 10 kg, Cant. Física 2; Aceite 750; Tomate vacío → guardar → Ingresar Conteo → **Cargar Excel con cantidades…** | Resumen: 2 cargadas, 1 vacía; Arroz en «Saco 10 kg» = 20 000 g, Aceite 750 ml (filas resaltadas); Tomate sin cambios. Guardar → la revisión muestra las diferencias | |
+| F6 | Cargar el Excel de **otra** sesión | Rechazo: «Este Excel es de la sesión #…»; la tabla no cambia | |
 
 ## G. Etiquetas y códigos
 
@@ -154,6 +156,7 @@ Al terminar, restablecer la base original con **Configurar BD**.
 | J3 | Utilidad | Bruta −19.00 · Neta −2 279.00 | |
 | J4 | Comparativo anual 2026 | Mayo y junio con datos; junio: ventas 33 795 · costo real 10 000 · gastos 6 060 · utilidad neta 17 735 | |
 | J5 | Compras por categoría (referencia) | Carnes 60 · Víveres 38 · Sin categoría 22 | |
+| J7 | Base demo (`scripts/crear_bd_demo_sep2025.py`) → Rentabilidad → septiembre 2025 → **Cierre de mes** | «6 de 6 secciones cuadran»: caja 42 892.46 = platos 42 140.01 + sobrante 752.45; consumo real 23 183.09 contra teórico 15 771.21 (32 % no explicado); compras = costo pagado; planilla bruta 4 912.39; gastos sin clasificar 0; utilidad 2 678.72. «Exportar cierre (Excel)» abre el archivo | |
 | J6 | Panel de Control → ◀ hasta Mayo 2026 | Ventas del Mes $201.00 · Utilidad −2 279.00 · Top: Arroz con pollo 20, Pollo con arroz 10 · barra de mayo destacada; «Mes actual» vuelve al de hoy y ▶ queda inactivo | |
 
 ## K. Planilla

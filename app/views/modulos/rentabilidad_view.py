@@ -9,6 +9,8 @@ Tres pestañas:
   2. Desglose de Gastos: gastos por categoría del mes (tabla + donut) y compras
      itemizadas por categoría de insumo (referencia, no sumada).
   3. Comparativo Anual: 12 meses × métricas + total, con gráfico de utilidad neta.
+  4. Cierre de mes: conciliación entre módulos (ventas vs caja, consumo real vs teórico, compras vs pagos,
+     planilla devengada vs pagada, gastos clasificados) con estado ✓/⚠ y exportación a Excel.
 """
 
 import csv
@@ -124,6 +126,7 @@ class RentabilidadView(QWidget):
         self.tabs.addTab(self._build_tab_pyl(), "Estado de Resultados")
         self.tabs.addTab(self._build_tab_desglose(), "Desglose de Gastos")
         self.tabs.addTab(self._build_tab_anual(), "Comparativo Anual")
+        self.tabs.addTab(self._build_tab_cierre(), "Cierre de mes")
         root.addWidget(self.tabs)
 
         # Señales
@@ -301,6 +304,99 @@ class RentabilidadView(QWidget):
             self._refresh_desglose()
         elif idx == 2:
             self._refresh_anual()
+        elif idx == 3:
+            self._refresh_cierre()
+
+    # ------------------------------------------------------------------ Cierre de mes
+    def _build_tab_cierre(self):
+        from PyQt5.QtWidgets import QTreeWidget
+
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        intro = QLabel(
+            "Comprueba que los módulos cuadren entre sí en el mes elegido. Cada sección muestra sus valores, "
+            "cómo se calculan y si cuadra (✓) o hay que revisar (⚠). Necesita un conteo de inventario antes del "
+            "mes (apertura) y otro dentro del mes (cierre).")
+        intro.setWordWrap(True)
+        intro.setStyleSheet("color:#555;")
+        lay.addWidget(intro)
+        self.lbl_cierre_estado = QLabel()
+        self.lbl_cierre_estado.setTextFormat(Qt.RichText)
+        self.lbl_cierre_estado.setWordWrap(True)
+        lay.addWidget(self.lbl_cierre_estado)
+        self.tree_cierre = QTreeWidget()
+        self.tree_cierre.setColumnCount(3)
+        self.tree_cierre.setHeaderLabels(["Concepto", "Valor", "Cómo se calcula / nota"])
+        self.tree_cierre.setAlternatingRowColors(True)
+        self.tree_cierre.header().setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        self.tree_cierre.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.tree_cierre.header().setStretchLastSection(True)
+        lay.addWidget(self.tree_cierre, 1)
+        fila = QHBoxLayout()
+        b = QPushButton("Exportar cierre (Excel)")
+        b.setProperty("class", "btn-success")
+        b.clicked.connect(self._exportar_cierre)
+        fila.addStretch()
+        fila.addWidget(b)
+        lay.addLayout(fila)
+        return w
+
+    def _refresh_cierre(self):
+        from PyQt5.QtWidgets import QTreeWidgetItem
+
+        from app.controllers.cierre_mes_controller import OK, cierre_mes
+
+        self._cierre = cierre_mes(self.db, self.anio, self.mes)
+        t = self.tree_cierre
+        t.clear()
+        verde, ambar = QColor("#1e8449"), QColor("#b8801f")
+        for sec in self._cierre["secciones"]:
+            ok = sec["estado"] == OK
+            raiz = QTreeWidgetItem([("✓ " if ok else "⚠ ") + sec["titulo"], "", sec["nota"]])
+            f = raiz.font(0)
+            f.setBold(True)
+            raiz.setFont(0, f)
+            raiz.setForeground(0, verde if ok else ambar)
+            raiz.setToolTip(2, sec["nota"])
+            t.addTopLevelItem(raiz)
+            for concepto, valor, formula in sec["filas"]:
+                if isinstance(valor, float) and abs(valor) < 0.005:
+                    valor = 0.0  # evita «$ -0.00» por redondeo
+                txt = (f"{valor:,.1f} %" if formula == "%" else _money(valor)) if isinstance(valor, (int, float)) else str(valor)
+                hijo = QTreeWidgetItem([concepto, txt, "" if formula == "%" else formula])
+                hijo.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
+                raiz.addChild(hijo)
+            if sec.get("categorias"):
+                cab = QTreeWidgetItem(["Por categoría: consumo real · teórico · % explicado por recetas", "", ""])
+                raiz.addChild(cab)
+                for c in sec["categorias"]:
+                    pct = "—" if c["explicado_pct"] is None else f"{c['explicado_pct']:.1f} %"
+                    hijo = QTreeWidgetItem([f"   {c['categoria']}", _money(c["real"]),
+                                            f"teórico {_money(c['teorico'])} · explicado {pct} · "
+                                            f"no explicado {_money(c['merma'])}"])
+                    hijo.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
+                    cab.addChild(hijo)
+            raiz.setExpanded(True)
+        n_ok = sum(s["estado"] == OK for s in self._cierre["secciones"])
+        total = len(self._cierre["secciones"])
+        color = "#1e8449" if self._cierre["ok"] else "#b8801f"
+        self.lbl_cierre_estado.setText(
+            f"<b style='color:{color}; font-size:14px'>{n_ok} de {total} secciones cuadran</b> · "
+            f"{self.cmb_mes.currentText()} {self.anio}")
+
+    def _exportar_cierre(self):
+        from app.controllers.cierre_mes_controller import exportar_cierre
+        from app.controllers.restaurante_controller import RestauranteController
+        from app.utils.plataforma import abrir_archivo
+
+        if not getattr(self, "_cierre", None):
+            self._refresh_cierre()
+        ruta, _ = QFileDialog.getSaveFileName(self, "Exportar cierre de mes",
+                                              f"Cierre_{self.anio}_{self.mes:02d}.xlsx", "Excel (*.xlsx)")
+        if not ruta:
+            return
+        exportar_cierre(self._cierre, ruta, RestauranteController(self.db).etiqueta())
+        abrir_archivo(ruta)
 
     def _reset_periodo(self):
         hoy = datetime.date.today()

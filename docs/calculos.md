@@ -259,6 +259,31 @@ Saldo global: `999.00 − 2 126.23 = −1 127.23` (alerta de exceso).
 tarjeta no cuentan), Yappy y las líneas del desglose de pagos en efectivo. Lo que no tiene tipo de gasto no entra.
 *Ejemplo:* Alquiler 800 (cheque) · Internet 60 (tarjeta) · Luz 150 (Yappy) · Gas 50 (efectivo) = **1 060**.
 
+### 6.4 Cierre de mes (Rentabilidad → Cierre de mes)
+
+`app/controllers/cierre_mes_controller.py`. Solo lee; usa la fecha del negocio de cada movimiento: la venta por la fecha del registro diario, la compra por `fecha_compra` y el ajuste por la fecha del conteo.
+
+- **Ventas:**
+  - `platos = Σ cantidad × precio_venta`;
+  - `caja = Σ diario.total_ventas = cobros + vale + sobrante − faltante`;
+  - `sin explicar = caja − platos − (sobrante − faltante + vale)` debe ser ≈ 0 (tolerancia: $1 o 0.1 %).
+- **Inventario:**
+  - `consumo real = Σ conteo apertura × costo + compras RECIBIDAS del mes − Σ conteo cierre × costo`, con el costo guardado al cerrar el conteo (`detalle_conteo_inventario.costo_unitario`);
+  - `teórico = Σ movimientos VENTA del mes × costo promedio`;
+  - `merma = real − teórico`;
+  - control por insumo: `apertura + compras − ventas + ajustes = cierre`.
+- **Compras:** `compras recibidas − costo de ventas del P&L`.
+- **Planilla:**
+  - `devengado = bruto + patronal + provisiones` (`calcular_costo_empleado`);
+  - `pagado = salarios (pagos_efectivo.planilla) + gastos con tipo CSS`.
+- **Gastos:** `sin clasificar = gastos del P&L − salarios − Σ ejecutado_gastos_mes`.
+
+*Ejemplo verificable (septiembre 2025, `docs/demo_septiembre_2025.md`):*
+- ventas por plato 42 140.01 + sobrante 752.45 = caja 42 892.46;
+- consumo real 23 183.09 contra teórico 15 771.21;
+- planilla devengada 6 575.76 contra pagada 5 908.63;
+- utilidad neta 2 678.72.
+
 ### 6.3 Estado de resultados (Rentabilidad)
 
 *Dónde:* `app/controllers/rentabilidad_controller.py`.
